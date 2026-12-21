@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Breeze Downloads</title>
+  <style>
+    :root {
+      --bg: #121214;
+      --card: #1C1C21;
+      --card-hover: #232329;
+      --border: #26262E;
+      --divider: #2A2A32;
+      --section: #8D91BC;
+      --icon-bg: #282A3D;
+      --accent: #9EA4E8;
+      --accent-dark: #121214;
+      --accent-soft: rgba(158, 164, 232, 0.16);
+      --text: #F2F2F7;
+      --text-sec: #9898A2;
+      --danger: #FB7185;
+      --toggle-off-track: #4A4A55;
+      --toggle-off-thumb: #A0A0AA;
+      --radius-card: 20px;
+      --radius-icon: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 540px;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .scroll-y { overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .scroll-y::-webkit-scrollbar { display: none; }
+    .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .scroll-x::-webkit-scrollbar { display: none; }
+
+    /* ================= HEADER ================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(18, 18, 20, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 8px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--icon-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.08); }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* 3-tab bar */
+    .tabs {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 10px 4px 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .tab-btn.active { color: var(--accent); }
+
+    .tab-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 9999px;
+      background: #24242C;
+      color: var(--text-sec);
+      font-variant-numeric: tabular-nums;
+    }
+    .tab-btn.active .tab-badge { background: var(--icon-bg); color: var(--accent); }
+
+    .tab-indicator {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 33.3333%;
+      height: 3px;
+      display: flex;
+      justify-content: center;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .tab-indicator::after {
+      content: "";
+      width: 60px;
+      height: 100%;
+      border-radius: 9999px;
+      background: var(--accent);
+    }
+
+    /* ================= SWIPE VIEWPORT ================= */
+    .swipe-viewport { flex: 1; width: 100%; overflow: hidden; position: relative; }
+    .swipe-track {
+      display: flex;
+      width: 300%;
+      height: 100%;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .swipe-track.dragging { transition: none; }
+
+    .pane {
+      width: 33.3333%;
+      height: 100%;
+      padding: 16px 16px 110px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .pane::-webkit-scrollbar { display: none; }
+
+    /* ================= SHARED CARD STYLES ================= */
+    .section { margin-bottom: 20px; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 8px;
+    }
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--section);
+    }
+    .section-action {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+    .card-pad { padding: 16px; }
+    .divider-list > * + * { border-top: 1px solid var(--divider); }
+
+    /* ================= COLORFUL FILE TYPE BADGES ================= */
+    .file-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-icon);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .type-video   { color: #38BDF8; background: rgba(56, 189, 248, 0.16); }
+    .type-audio   { color: #C084FC; background: rgba(192, 132, 252, 0.16); }
+    .type-app     { color: #34D399; background: rgba(52, 211, 153, 0.16); }
+    .type-archive { color: #FBBF24; background: rgba(251, 191, 36, 0.16); }
+    .type-image   { color: #F472B6; background: rgba(244, 114, 182, 0.16); }
+    .type-doc     { color: #FB7185; background: rgba(251, 113, 133, 0.16); }
+    .type-none    { color: var(--accent); background: var(--icon-bg); }
+
+    .ext-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 6px;
+      letter-spacing: 0.03em;
+    }
+
+    /* ================= STATUS DASHBOARD ================= */
+    .dash-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .speed-label { font-size: 11px; font-weight: 600; color: var(--text-sec); text-transform: uppercase; letter-spacing: 0.06em; }
+    .speed-value { font-size: 26px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.15; }
+    .speed-unit { font-size: 13px; font-weight: 600; color: var(--accent); margin-left: 3px; }
+    .sparkline { width: 116px; height: 38px; flex-shrink: 0; }
+
+    .dash-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 12px; border-top: 1px solid var(--divider); }
+    .stat-box { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; }
+    .stat-label { font-size: 10.5px; color: var(--text-sec); margin-bottom: 2px; }
+    .stat-val { font-size: 13.5px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+    .stat-sub { font-size: 10.5px; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+    .dash-needed { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--text-sec); }
+    .dash-needed strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .dash-cats { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--divider); }
+    .dash-cat-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; padding: 4px 9px; border-radius: 9999px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); color: var(--text-sec); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .dash-cat-dot { width: 7px; height: 7px; border-radius: 9999px; flex-shrink: 0; }
+
+    /* ================= DOWNLOAD ITEMS ================= */
+    .dl-item { padding: 14px; }
+    .dl-row { display: flex; align-items: flex-start; gap: 12px; }
+    .dl-info { flex: 1; min-width: 0; }
+    .dl-name { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 11.5px; color: var(--text-sec); font-variant-numeric: tabular-nums; }
+    .resume-pill { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 9999px; background: rgba(52, 211, 153, 0.14); color: #34D399; white-space: nowrap; }
+    .resume-pill.no { background: rgba(251, 113, 133, 0.14); color: #FB7185; }
+    .resume-pill.wait { background: rgba(158, 164, 232, 0.14); color: var(--accent); }
+    .dl-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .dl-actions .icon-btn { width: 34px; height: 34px; }
+
+    .parts-wrap { margin-top: 10px; }
+    .parts-bar { display: flex; gap: 3px; height: 6px; width: 100%; }
+    .part-seg { flex: 1; height: 100%; background: #2C2C36; border-radius: 9999px; overflow: hidden; }
+    .part-fill { height: 100%; background: var(--accent); border-radius: 9999px; transition: width 0.35s linear; }
+    .part-fill.paused { background: #6E6E7A; }
+    .parts-caption { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-sec); margin-top: 5px; font-variant-numeric: tabular-nums; }
+
+    /* ================= SCHEDULED TAB ================= */
+    .schedule-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+    .pill-btn {
+      border: none;
+      border-radius: 9999px;
+      background: var(--icon-bg);
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .pill-btn:active { transform: scale(0.95); }
+    .pill-btn.primary { background: var(--accent); color: var(--accent-dark); }
+    .pill-btn.ghost { background: rgba(255,255,255,0.06); color: var(--text); }
+    .pill-btn.play { background: rgba(56, 189, 248, 0.16); color: #38BDF8; }
+
+    .sched-time-chip {
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: var(--icon-bg);
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* ================= LIBRARY TAB ================= */
+    .chips-row { display: flex; gap: 8px; padding-bottom: 12px; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-sec);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-dark); }
+    .chip-count { font-size: 11px; opacity: 0.78; }
+
+    .lib-summary { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 10px; font-size: 12px; color: var(--text-sec); }
+    .lib-summary strong { color: var(--text); }
+    .view-toggle { display: inline-flex; background: var(--card); border: 1px solid var(--border); border-radius: 9999px; padding: 2px; }
+    .view-btn { width: 32px; height: 28px; border: none; border-radius: 9999px; background: transparent; color: var(--text-sec); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .view-btn.active { background: var(--icon-bg); color: var(--accent); }
+
+    .lib-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; user-select: none; -webkit-user-select: none; position: relative; transition: background 0.15s ease; }
+    .lib-item:active { background: var(--card-hover); }
+    .lib-item.selected { background: rgba(158, 164, 232, 0.12); }
+
+    .lib-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .lib-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px; cursor: pointer; user-select: none; -webkit-user-select: none; position: relative; display: flex; flex-direction: column; gap: 10px; transition: background 0.15s ease, border-color 0.15s ease; }
+    .lib-card.selected { background: rgba(158, 164, 232, 0.12); border-color: var(--accent); }
+    .lib-card-top { display: flex; align-items: flex-start; justify-content: space-between; }
+    .lib-check { width: 22px; height: 22px; border-radius: 9999px; border: 2px solid var(--text-sec); display: flex; align-items: center; justify-content: center; color: var(--accent-dark); flex-shrink: 0; transition: all 0.15s ease; }
+    .selected .lib-check { background: var(--accent); border-color: var(--accent); }
+
+    .select-bar {
+      position: absolute; top: 0; left: 0; right: 0; height: 58px;
+      background: #1C1C21; border-bottom: 1px solid var(--border); z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+      transform: translateY(-100%); transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .select-bar.visible { transform: translateY(0); }
+
+    .pill-action-bar {
+      position: fixed; bottom: 16px; left: 50%; transform: translate(-50%, 140%);
+      width: calc(100% - 24px); max-width: 490px;
+      background: rgba(28, 28, 33, 0.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(158, 164, 232, 0.25); border-radius: 9999px; padding: 6px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 2px;
+      z-index: 45; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      opacity: 0; pointer-events: none; transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .pill-action-bar::-webkit-scrollbar { display: none; }
+    .pill-action-bar.visible { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+    .pill-act-btn { border: none; background: transparent; color: var(--text); font-family: inherit; font-size: 9.5px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 8px; border-radius: 9999px; cursor: pointer; flex-shrink: 0; min-width: 48px; transition: background 0.15s ease; }
+    .pill-act-btn:hover { background: rgba(255, 255, 255, 0.08); }
+    .pill-act-btn.danger { color: var(--danger); }
+
+    /* ================= MATERIAL 3 TOGGLE ================= */
+    .m3-switch { position: relative; width: 50px; height: 28px; border-radius: 9999px; border: none; background: var(--toggle-off-track); cursor: pointer; flex-shrink: 0; transition: background 0.2s ease; }
+    .m3-switch::after { content: ""; position: absolute; top: 5px; left: 5px; width: 18px; height: 18px; border-radius: 9999px; background: var(--toggle-off-thumb); transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease; }
+    .m3-switch.on { background: var(--accent); }
+    .m3-switch.on::after { transform: translateX(22px); background: var(--accent-dark); }
+
+    /* ================= FULL-SCREEN SETTINGS PAGE ================= */
+    .settings-page { position: fixed; inset: 0; max-width: 540px; margin: 0 auto; background: var(--bg); z-index: 60; display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; }
+    .settings-page.open { transform: translateX(0); pointer-events: auto; }
+    .settings-header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--bg); flex-shrink: 0; }
+    .settings-title { font-size: 18px; font-weight: 700; color: var(--text); }
+    .settings-body { flex: 1; overflow-y: auto; padding: 16px 16px 40px; scrollbar-width: none; }
+    .settings-body::-webkit-scrollbar { display: none; }
+
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+    .setting-row.clickable { width: 100%; border: none; background: transparent; text-align: left; font-family: inherit; cursor: pointer; }
+    .setting-row.clickable:active { background: var(--card-hover); }
+    .setting-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .setting-icon { width: 40px; height: 40px; border-radius: var(--radius-icon); background: var(--icon-bg); color: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .setting-text-title { font-size: 14.5px; font-weight: 600; color: var(--text); }
+    .setting-text-sub { font-size: 12px; color: var(--text-sec); margin-top: 2px; line-height: 1.35; }
+
+    .seg-pills { display: flex; gap: 6px; padding: 0 16px 14px; flex-wrap: wrap; }
+    .seg-pill { border: 1px solid var(--border); background: var(--bg); color: var(--text-sec); font-family: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 9999px; cursor: pointer; }
+    .seg-pill.active { background: var(--accent); border-color: var(--accent); color: var(--accent-dark); }
+    .range-wrap { padding: 0 16px 14px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    /* ================= MODALS & BOTTOM SHEETS ================= */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 80;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .overlay.open { opacity: 1; pointer-events: auto; }
+    .overlay.sheet-mode { align-items: flex-end; padding: 0; }
+
+    .modal-box {
+      width: 100%; max-width: 390px; max-height: 90dvh; overflow-y: auto; scrollbar-width: none;
+      background: var(--card); border: 1px solid var(--border); border-radius: 26px; padding: 18px;
+      transform: scale(0.95); transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    .modal-box::-webkit-scrollbar { display: none; }
+    .overlay.open .modal-box { transform: scale(1); }
+
+    /* New Download Popup specific styles */
+    .ndl-modal-box {
+      width: 100%;
+      max-width: 396px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      scrollbar-width: none;
+      background: #1A1A20;
+      border: 1px solid rgba(158, 164, 232, 0.16);
+      border-radius: 30px;
+      padding: 20px 18px 18px;
+      transform: scale(0.94) translateY(8px);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68);
+    }
+    .ndl-modal-box::-webkit-scrollbar { display: none; }
+    .overlay.open .ndl-modal-box { transform: scale(1) translateY(0); }
+
+    .ndl-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--divider);
+    }
+    .ndl-header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .ndl-header-left .file-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+    }
+
+    .ndl-field {
+      margin-bottom: 12px;
+    }
+    .ndl-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--section);
+      margin: 0 4px 6px;
+    }
+
+    /* Row 1: Full pill URL bar */
+    .ndl-url-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--divider);
+      border-radius: 9999px;
+      padding: 5px 14px 5px 6px;
+      transition: border-color 0.15s ease;
+    }
+    .ndl-url-pill:focus-within { border-color: var(--accent); }
+    .ndl-url-pill.shake { border-color: var(--danger); animation: ndlShake 0.28s ease; }
+    @keyframes ndlShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    .ndl-url-pill input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 0;
+      outline: none;
+    }
+
+    .ndl-round-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      border: none;
+      background: var(--icon-bg);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .ndl-round-btn:hover { background: rgba(158, 164, 232, 0.22); }
+    .ndl-round-btn:active { transform: scale(0.92); }
+
+    /* Row 2: Soft rounded Name + Pill editable Type */
+    .ndl-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 124px;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+    .ndl-rect-input {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      background: var(--bg);
+      border: 1px solid var(--divider);
+      border-radius: 14px;
+      padding: 0 13px;
+      transition: border-color 0.15s ease;
+    }
+    .ndl-rect-input:focus-within { border-color: var(--accent); }
+    .ndl-rect-input input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      outline: none;
+    }
+
+    .ndl-ext-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      height: 44px;
+      background: var(--bg);
+      border: 1px solid var(--divider);
+      border-radius: 9999px;
+      padding: 0 6px 0 12px;
+      transition: border-color 0.15s ease;
+    }
+    .ndl-ext-pill:focus-within { border-color: var(--accent); }
+    .ndl-ext-pill input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    /* Row 3: Path bar + external round browse button */
+    .ndl-path-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ndl-path-row .ndl-rect-input {
+      flex: 1;
+      min-width: 0;
+      border-radius: 14px;
+    }
+    .ndl-path-row .ndl-round-btn {
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--divider);
+    }
+
+    /* Row 4: Spacious 2x2 pill controls grid */
+    .ndl-tune-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+    .ndl-tune-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 40px;
+      background: var(--bg);
+      border: 1px solid var(--divider);
+      border-radius: 9999px;
+      padding: 0 12px 0 14px;
+    }
+    .ndl-tune-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-sec);
+      white-space: nowrap;
+    }
+    .ndl-tune-select {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: right;
+      text-align-last: right;
+      outline: none;
+      cursor: pointer;
+    }
+    .ndl-tune-select option {
+      background: var(--card);
+      color: var(--text);
+    }
+    .ndl-time-btn {
+      border: none;
+      background: var(--icon-bg);
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 9999px;
+      padding: 5px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s ease;
+    }
+    .ndl-time-btn:active { transform: scale(0.95); }
+
+    /* Rows 5 & 6: Clean balanced pill action bars */
+    .ndl-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--divider);
+    }
+    .ndl-actions-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.35fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .ndl-actions .pill-btn,
+    .ndl-actions-bottom .pill-btn {
+      height: 42px;
+      font-size: 13px;
+    }
+
+    .sheet-box { width: 100%; max-width: 540px; background: var(--card); border-top: 1px solid var(--border); border-radius: 24px 24px 0 0; padding: 10px 8px 24px; transform: translateY(100%); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); max-height: 82dvh; overflow-y: auto; }
+    .overlay.open .sheet-box { transform: translateY(0); }
+    .sheet-handle { width: 36px; height: 4px; border-radius: 9999px; background: #444450; margin: 0 auto 12px; }
+    .sheet-title { font-size: 14px; font-weight: 700; padding: 0 14px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sheet-sub { font-size: 11.5px; color: var(--text-sec); padding: 0 14px 10px; border-bottom: 1px solid var(--divider); margin-bottom: 6px; }
+    .sheet-item { width: 100%; border: none; background: transparent; color: var(--text); font-family: inherit; font-size: 14px; font-weight: 500; padding: 12px 14px; border-radius: 12px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; }
+    .sheet-item:hover { background: rgba(255, 255, 255, 0.06); }
+    .sheet-item.danger { color: var(--danger); }
+
+    .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+    .modal-input { width: 100%; background: var(--bg); border: 1px solid var(--divider); border-radius: 12px; color: var(--text); font-family: inherit; font-size: 13.5px; padding: 11px 12px; outline: none; }
+    .modal-input:focus { border-color: var(--accent); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .del-storage-check { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 12.5px; color: var(--text); cursor: pointer; user-select: none; }
+    .del-storage-check input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+    .prop-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--divider); font-size: 12.5px; }
+    .prop-row:last-child { border-bottom: none; }
+    .prop-k { color: var(--text-sec); flex-shrink: 0; }
+    .prop-v { color: var(--text); text-align: right; word-break: break-all; font-weight: 500; }
+
+    /* ================= ANALOG CLOCK TIME PICKER ================= */
+    .tp-readout { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 18px; }
+    .tp-num-btn { width: 72px; height: 62px; border: none; border-radius: 16px; background: var(--bg); color: var(--text); font-family: inherit; font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+    .tp-num-btn.active { background: var(--icon-bg); color: var(--accent); }
+    .tp-ampm { display: flex; flex-direction: column; border: 1px solid var(--divider); border-radius: 12px; overflow: hidden; margin-left: 4px; }
+    .tp-ampm button { border: none; background: var(--bg); color: var(--text-sec); font-family: inherit; font-size: 12px; font-weight: 700; padding: 8px 12px; cursor: pointer; }
+    .tp-ampm button.active { background: var(--accent); color: var(--accent-dark); }
+
+    .clock-wrap { display: flex; justify-content: center; margin-bottom: 10px; }
+    .clock-dial { position: relative; width: 232px; height: 232px; border-radius: 9999px; background: var(--icon-bg); user-select: none; touch-action: none; cursor: pointer; }
+    .clock-hand { position: absolute; left: 50%; bottom: 50%; width: 2px; height: 84px; background: var(--accent); transform-origin: bottom center; transform: translateX(-50%) rotate(0deg); pointer-events: none; box-shadow: 0 0 10px rgba(158, 164, 232, 0.5); }
+    .clock-hand-tip { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); width: 32px; height: 32px; border-radius: 9999px; background: var(--accent); }
+    .clock-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 10px; height: 10px; border-radius: 9999px; background: var(--accent); pointer-events: none; }
+    .clock-num { position: absolute; width: 32px; height: 32px; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--text); pointer-events: none; }
+    .clock-num.selected { color: var(--accent-dark); }
+
+    /* ================= TOAST ================= */
+    .toast {
+      position: fixed; bottom: 84px; left: 50%; transform: translate(-50%, 20px);
+      background: #2C2D3A; color: var(--text); border: 1px solid rgba(158, 164, 232, 0.25);
+      border-radius: 9999px; padding: 10px 18px; font-size: 12.5px; font-weight: 600;
+      z-index: 120; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--text-sec); font-size: 13.5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Selection Counter Bar -->
+    <div id="select-bar" class="select-bar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="icon-btn" onclick="exitSelection()" aria-label="Cancel selection">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+        <span id="select-count" style="font-size:16px;font-weight:700;">0 selected</span>
+      </div>
+      <button class="pill-btn" onclick="selectAllFiltered()">Select All</button>
+    </div>
+
+    <!-- Main Sticky Header -->
+    <header class="header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+          </div>
+          <span class="brand-title">Downloads</span>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" onclick="openNewDownloadModal()" aria-label="New Download" title="New Download Popup">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button class="icon-btn" onclick="openSettings()" aria-label="Download Settings">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="tabs" aria-label="Downloads navigation">
+        <button class="tab-btn active" id="tab-0" onclick="switchTab(0)">
+          <span>Downloads</span>
+          <span class="tab-badge" id="badge-active">0</span>
+        </button>
+        <button class="tab-btn" id="tab-1" onclick="switchTab(1)">
+          <span>Scheduled</span>
+          <span class="tab-badge" id="badge-sched">0</span>
+        </button>
+        <button class="tab-btn" id="tab-2" onclick="switchTab(2)">
+          <span>Library</span>
+          <span class="tab-badge" id="badge-lib">0</span>
+        </button>
+        <div class="tab-indicator" id="tab-indicator"></div>
+      </nav>
+    </header>
+
+    <!-- Horizontal Swipe Viewport -->
+    <main class="swipe-viewport" id="swipe-viewport">
+      <div class="swipe-track" id="swipe-track">
+
+        <!-- TAB 1: DOWNLOADS -->
+        <section class="pane" id="pane-downloads">
+          <div class="section">
+            <div class="section-header">
+              <span class="section-title">Network Status</span>
+              <span id="dash-parts-label" style="font-size:11px;color:var(--text-sec);">8 parallel parts</span>
+            </div>
+            <div class="card card-pad">
+              <div class="dash-top">
+                <div>
+                  <div class="speed-label">Live Speed</div>
+                  <div class="speed-value"><span id="live-speed">0.0</span><span class="speed-unit">MB/s</span></div>
+                </div>
+                <svg class="sparkline" id="sparkline" viewBox="0 0 116 38">
+                  <polyline id="spark-line" fill="none" stroke="#9EA4E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="0,34 116,34" />
+                </svg>
+              </div>
+              <div class="dash-stats">
+                <div class="stat-box">
+                  <div class="stat-label">Active</div>
+                  <div class="stat-val" id="stat-active-count">0</div>
+                  <div class="stat-sub" id="stat-active-size">0 MB</div>
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 80;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .overlay.open { opacity: 1; pointer-events: auto; }
+    .overlay.sheet-mode { align-items: flex-end; padding: 0; }
+    #action-sheet { z-index: 90; }
+    #clock-modal { z-index: 95; }
+    #props-modal, #rename-modal, #link-modal, #delete-modal { z-index: 100; }
+
+    .modal-box {
+              <div class="dash-stats">
+                <div class="stat-box">
+                  <div class="stat-label">Active</div>
+                  <div class="stat-val" id="stat-active-count">0</div>
+                  <div class="stat-sub" id="stat-active-size">0 MB</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Queued</div>
+                  <div class="stat-val" id="stat-queued-count">0</div>
+                  <div class="stat-sub" id="stat-queued-size">0 MB</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Left</div>
+                  <div class="stat-val" id="stat-left-count">0</div>
+                  <div class="stat-sub" id="stat-left-size">0 MB</div>
+                </div>
+              </div>
+              <div class="dash-needed">
+                <span>Total storage needed</span>
+                <strong id="stat-needed-size">0 MB</strong>
+              </div>
+              <div class="dash-cats scroll-x" id="dash-cats"></div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <span class="section-title">Active Downloads</span>
+              <button class="section-action" id="pause-all-btn" onclick="togglePauseAll()">Pause all</button>
+            </div>
+            <div class="card divider-list" id="active-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: SCHEDULED -->
+        <section class="pane" id="pane-scheduled">
+          <div class="section">
+            <div class="section-header">
+              <span class="section-title">Default Schedule</span>
+            </div>
+            <div class="card schedule-banner">
+              <div class="setting-left">
+                <div class="setting-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </div>
+                <div>
+                  <div class="setting-text-title" id="sched-banner-time">02:00 AM</div>
+                  <div class="setting-text-sub" id="sched-banner-sub">Auto-start enabled • Wi-Fi only</div>
+                </div>
+              </div>
+              <button class="pill-btn" onclick="openClockPicker('default')">Edit Time</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <span class="section-title">Scheduled &amp; Queued</span>
+              <span id="sched-meta" style="font-size:11px;color:var(--text-sec);">0 files</span>
+            </div>
+            <div class="card divider-list" id="scheduled-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: LIBRARY -->
+        <section class="pane" id="pane-library">
+          <div class="chips-row scroll-x" id="cat-chips"></div>
+
+          <div class="lib-summary">
+            <span id="lib-summary-text"><strong>0 files</strong> • 0 MB</span>
+            <div class="view-toggle">
+              <button class="view-btn active" id="view-list-btn" onclick="setLibView('list')" aria-label="List view">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+              </button>
+              <button class="view-btn" id="view-grid-btn" onclick="setLibView('grid')" aria-label="Grid view">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="lib-container"></div>
+          <p style="text-align:center;font-size:11px;color:var(--text-sec);margin-top:16px;">Long-press any file to select multiple items</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Floating Pill-Style Bottom Action Capsule -->
+  <div class="pill-action-bar" id="pill-action-bar">
+    <button class="pill-act-btn danger" onclick="openDeleteModal('library')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14"/></svg>
+      <span>Delete</span>
+    </button>
+    <button class="pill-act-btn" onclick="bulkLibAction('share')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+      <span>Share</span>
+    </button>
+    <button class="pill-act-btn" id="pill-rename-btn" onclick="openRenameModal()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <span>Rename</span>
+    </button>
+    <button class="pill-act-btn" onclick="bulkLibAction('link')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+      <span>Link</span>
+    </button>
+    <button class="pill-act-btn" onclick="bulkLibAction('folder')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+      <span>Folder</span>
+    </button>
+    <button class="pill-act-btn" onclick="bulkLibAction('path')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+      <span>Path</span>
+    </button>
+    <button class="pill-act-btn" onclick="openSelectedLibProps()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <span>Info</span>
+    </button>
+  </div>
+
+  <!-- ================= NEW DOWNLOAD POPUP WINDOW ================= -->
+  <div class="overlay" id="new-dl-modal" onclick="if(event.target===this) closeOverlay('new-dl-modal')">
+    <div class="ndl-modal-box">
+      <!-- Header: Round colorful file icon + Title + Resumable pill -->
+      <div class="ndl-header">
+        <div class="ndl-header-left">
+          <div id="ndl-icon-preview"></div>
+          <div style="min-width:0;">
+            <div style="font-size:16px;font-weight:700;color:var(--text);line-height:1.2;">New Download</div>
+            <div style="font-size:11.5px;color:var(--text-sec);margin-top:2px;">Est. size: <span id="ndl-est-size" style="color:var(--text);font-weight:600;">—</span></div>
+          </div>
+        </div>
+        <span class="resume-pill wait" id="ndl-resume-badge">No link</span>
+      </div>
+
+      <!-- Row 1: Round Clipboard / Copy Link Icon + Pill URL Bar -->
+      <div class="ndl-field">
+        <div class="ndl-label"><span>Download Link</span></div>
+        <div class="ndl-url-pill" id="ndl-url-pill">
+          <button class="ndl-round-btn" id="ndl-url-btn" onclick="handleNdlUrlBtn()" aria-label="Paste from clipboard" title="Paste from clipboard">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+          </button>
+          <input type="url" id="ndl-url" value="" autocomplete="off" placeholder="Paste link or tap Fetch..." oninput="onNdlUrlInput()" />
+        </div>
+      </div>
+
+      <!-- Row 2: Rounded File Name + Pill Editable File Type -->
+      <div class="ndl-row-2">
+        <div>
+          <div class="ndl-label"><span>File Name</span></div>
+          <div class="ndl-rect-input">
+            <input type="text" id="ndl-name" value="" autocomplete="off" placeholder="Auto-filled on fetch" />
+          </div>
+        </div>
+        <div>
+          <div class="ndl-label"><span>Type</span></div>
+          <div class="ndl-ext-pill">
+            <input type="text" id="ndl-type-input" value="" autocomplete="off" placeholder="EXT" oninput="syncNewDlType()" />
+            <span class="ext-badge type-none" id="ndl-ext-chip" style="border-radius:9999px;padding:3px 7px;">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Rounded Storage Path + Round Browse Folder Button -->
+      <div class="ndl-field" style="margin-bottom:0;">
+        <div class="ndl-label"><span>Storage Path</span></div>
+        <div class="ndl-path-row">
+          <div class="ndl-rect-input">
+            <input type="text" id="ndl-path" value="/storage/emulated/0/Download/Breeze" />
+          </div>
+          <button class="ndl-round-btn" onclick="browseStoragePath()" aria-label="Browse storage" title="Browse storage">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 4: 2x2 Pill Controls (Parts, Retry with 0 = Infinite, Speed, Timer) -->
+      <div class="ndl-tune-grid">
+        <div class="ndl-tune-pill">
+          <span class="ndl-tune-label">Parts</span>
+          <select class="ndl-tune-select" id="ndl-parts">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="4">4</option>
+            <option value="8" selected>8</option>
+            <option value="16">16</option>
+          </select>
+        </div>
+        <div class="ndl-tune-pill">
+          <span class="ndl-tune-label">Retry</span>
+          <select class="ndl-tune-select" id="ndl-retry" title="0 = Infinite retries">
+            <option value="0">0 (∞)</option>
+            <option value="1">1x</option>
+            <option value="3" selected>3x</option>
+            <option value="5">5x</option>
+            <option value="10">10x</option>
+          </select>
+        </div>
+        <div class="ndl-tune-pill">
+          <span class="ndl-tune-label">Speed</span>
+          <select class="ndl-tune-select" id="ndl-speed">
+            <option value="0" selected>Max</option>
+            <option value="2">2 MB/s</option>
+            <option value="5">5 MB/s</option>
+            <option value="10">10 MB/s</option>
+            <option value="20">20 MB/s</option>
+          </select>
+        </div>
+        <div class="ndl-tune-pill" style="padding-right:5px;">
+          <span class="ndl-tune-label">Timer</span>
+          <button class="ndl-time-btn" id="ndl-timer-btn" onclick="openClockPicker('new-edit')">02:00 AM</button>
+        </div>
+      </div>
+
+      <!-- Row 5: Schedule Download & Play Online -->
+      <div class="ndl-actions">
+        <button class="pill-btn" onclick="submitNewDownload('schedule')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Schedule</span>
+        </button>
+        <button class="pill-btn play" onclick="openPlayStreamSheet()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>Play Online</span>
+        </button>
+      </div>
+
+      <!-- Row 6: Cancel, Add, Download -->
+      <div class="ndl-actions-bottom">
+        <button class="pill-btn ghost" onclick="closeOverlay('new-dl-modal')">Cancel</button>
+        <button class="pill-btn" onclick="submitNewDownload('queue')">Add</button>
+        <button class="pill-btn primary" id="ndl-primary-btn" onclick="handleNdlPrimaryAction()">Fetch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Download Settings Page -->
+  <aside class="settings-page" id="settings-page">
+    <div class="settings-header">
+      <button class="icon-btn" onclick="closeSettings()" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m0 0l7 7m-7-7l7-7"/></svg>
+      </button>
+      <span class="settings-title">Download Settings</span>
+    </div>
+    <div class="settings-body">
+      <div class="section">
+        <div class="section-header"><span class="section-title">Download Engine</span></div>
+        <div class="card divider-list">
+          <div>
+            <div class="setting-row">
+              <div class="setting-left">
+                <div class="setting-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </div>
+                <div>
+                  <div class="setting-text-title">Parallel Download Parts</div>
+                  <div class="setting-text-sub">Split files into segments for faster downloads</div>
+                </div>
+              </div>
+              <span id="set-parts-val" style="color:var(--accent);font-weight:700;font-size:13px;">8</span>
+            </div>
+            <div class="seg-pills" id="parts-pills">
+              <button class="seg-pill" onclick="setParts(1)">1</button>
+              <button class="seg-pill" onclick="setParts(2)">2</button>
+              <button class="seg-pill" onclick="setParts(4)">4</button>
+              <button class="seg-pill active" onclick="setParts(8)">8</button>
+              <button class="seg-pill" onclick="setParts(16)">16</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="setting-row">
+              <div class="setting-left">
+                <div class="setting-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                </div>
+                <div>
+                  <div class="setting-text-title">Max Concurrent Downloads</div>
+                  <div class="setting-text-sub">Number of active downloads at the same time</div>
+                </div>
+              </div>
+              <span id="set-conc-val" style="color:var(--accent);font-weight:700;font-size:13px;">2</span>
+            </div>
+            <div class="range-wrap">
+              <input type="range" min="1" max="5" value="2" oninput="setConcurrent(this.value)" />
+            </div>
+          </div>
+
+          <div>
+            <div class="setting-row">
+              <div class="setting-left">
+                <div class="setting-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-4"/></svg>
+                </div>
+                <div>
+                  <div class="setting-text-title">Speed Limit</div>
+                  <div class="setting-text-sub" id="set-speed-sub">Unlimited download speed</div>
+                </div>
+              </div>
+              <button class="m3-switch" id="sw-speed" onclick="toggleSetting('speedLimitEnabled', this)"></button>
+            </div>
+            <div class="range-wrap" id="speed-slider-wrap" style="display:none;">
+              <input type="range" min="1" max="50" value="10" oninput="setSpeedLimit(this.value)" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><span class="section-title">Schedule</span></div>
+        <div class="card divider-list">
+          <button class="setting-row clickable" onclick="openClockPicker('default')">
+            <div class="setting-left">
+              <div class="setting-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              </div>
+              <div>
+                <div class="setting-text-title">Default Schedule Time</div>
+                <div class="setting-text-sub">Tap to pick hours, minutes &amp; AM/PM</div>
+              </div>
+            </div>
+            <span id="set-default-time" class="pill-btn">02:00 AM</span>
+          </button>
+          <div class="setting-row">
+            <div class="setting-left">
+              <div class="setting-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+              <div>
+                <div class="setting-text-title">Auto-start Scheduled</div>
+                <div class="setting-text-sub">Begin queued downloads automatically at set time</div>
+              </div>
+            </div>
+            <button class="m3-switch on" id="sw-autostart" onclick="toggleSetting('autoStartScheduled', this)"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><span class="section-title">Network &amp; Storage</span></div>
+        <div class="card divider-list">
+          <div class="setting-row">
+            <div class="setting-left">
+              <div class="setting-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0114.08 0M1.42 9a16 16 0 0121.16 0M8.53 16.11a6 6 0 016.95 0M12 20h.01"/></svg>
+              </div>
+              <div>
+                <div class="setting-text-title">Download Only on Wi-Fi</div>
+                <div class="setting-text-sub">Pause active transfers on mobile data</div>
+              </div>
+            </div>
+            <button class="m3-switch on" id="sw-wifi" onclick="toggleSetting('wifiOnly', this)"></button>
+          </div>
+          <div class="setting-row">
+            <div class="setting-left">
+              <div class="setting-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+              </div>
+              <div>
+                <div class="setting-text-title">Auto-Resume on Reconnect</div>
+                <div class="setting-text-sub">Continue interrupted downloads when online</div>
+              </div>
+            </div>
+            <button class="m3-switch on" id="sw-resume" onclick="toggleSetting('autoResume', this)"></button>
+          </div>
+          <button class="setting-row clickable" onclick="copyText('/storage/emulated/0/Download/Breeze', 'Download path copied')">
+            <div class="setting-left">
+              <div class="setting-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+              </div>
+              <div style="min-width:0;">
+                <div class="setting-text-title">Download Path</div>
+                <div class="setting-text-sub" style="word-break:break-all;">/storage/emulated/0/Download/Breeze</div>
+              </div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><span class="section-title">Notifications</span></div>
+        <div class="card divider-list">
+          <div class="setting-row">
+            <div class="setting-left">
+              <div class="setting-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>
+              </div>
+              <div>
+                <div class="setting-text-title">Download Complete Sound</div>
+                <div class="setting-text-sub">Play subtle chime when a file finishes</div>
+              </div>
+            </div>
+            <button class="m3-switch on" id="sw-sound" onclick="toggleSetting('completeSound', this)"></button>
+          </div>
+          <div class="setting-row">
+            <div class="setting-left">
+              <div class="setting-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+              </div>
+              <div>
+                <div class="setting-text-title">Show Progress Notification</div>
+                <div class="setting-text-sub">Display live speed and ETA in status bar</div>
+              </div>
+            </div>
+            <button class="m3-switch on" id="sw-notif" onclick="toggleSetting('progressNotif', this)"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Sheet Menu -->
+  <div class="overlay sheet-mode" id="action-sheet" onclick="if(event.target===this) closeOverlay('action-sheet')">
+    <div class="sheet-box">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title" id="sheet-title">File</div>
+      <div class="sheet-sub" id="sheet-sub"></div>
+      <div id="sheet-items"></div>
+    </div>
+  </div>
+
+  <!-- Round Analog Clock Time Picker Modal -->
+  <div class="overlay" id="clock-modal" onclick="if(event.target===this) cancelClockPicker()">
+    <div class="modal-box" style="max-width:330px;">
+      <div class="section-title" style="margin-bottom:4px;">Select Time</div>
+      <div class="tp-readout">
+        <button class="tp-num-btn active" id="tp-hour" onclick="setClockMode('hour')">02</button>
+        <span style="font-size:28px;font-weight:700;color:var(--text-sec);">:</span>
+        <button class="tp-num-btn" id="tp-min" onclick="setClockMode('minute')">00</button>
+        <div class="tp-ampm">
+          <button id="tp-am" class="active" onclick="setClockAmPm('AM')">AM</button>
+          <button id="tp-pm" onclick="setClockAmPm('PM')">PM</button>
+        </div>
+      </div>
+      <div class="clock-wrap">
+        <div class="clock-dial" id="clock-dial">
+          <div class="clock-hand" id="clock-hand"><div class="clock-hand-tip"></div></div>
+          <div class="clock-center"></div>
+          <div id="clock-nums"></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="pill-btn" onclick="cancelClockPicker()">Cancel</button>
+        <button class="pill-btn primary" onclick="saveClockTime()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Properties Modal -->
+  <div class="overlay" id="props-modal" onclick="if(event.target===this) closeOverlay('props-modal')">
+    <div class="modal-box">
+      <div class="modal-title" id="props-title">Properties</div>
+      <div id="props-body"></div>
+      <div class="modal-actions">
+        <button class="pill-btn primary" onclick="closeOverlay('props-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Modal -->
+  <div class="overlay" id="rename-modal" onclick="if(event.target===this) closeOverlay('rename-modal')">
+    <div class="modal-box">
+      <div class="modal-title">Rename File</div>
+      <input class="modal-input" id="rename-input" type="text" />
+      <div class="modal-actions">
+        <button class="pill-btn" onclick="closeOverlay('rename-modal')">Cancel</button>
+        <button class="pill-btn primary" onclick="confirmRename()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update Download Link Modal -->
+  <div class="overlay" id="link-modal" onclick="if(event.target===this) closeOverlay('link-modal')">
+    <div class="modal-box">
+      <div class="modal-title">Update Download Link</div>
+      <input class="modal-input" id="link-input" type="url" placeholder="https://..." />
+      <div class="modal-actions">
+        <button class="pill-btn" onclick="closeOverlay('link-modal')">Cancel</button>
+        <button class="pill-btn primary" onclick="confirmUpdateLink()">Update</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="overlay" id="delete-modal" onclick="if(event.target===this) closeOverlay('delete-modal')">
+    <div class="modal-box">
+      <div class="modal-title" id="delete-title">Delete File?</div>
+      <p style="font-size:13px;color:var(--text-sec);line-height:1.45;" id="delete-desc">This action cannot be undone.</p>
+      <label class="del-storage-check">
+        <input type="checkbox" id="delete-storage-chk" checked />
+        <span>Also delete file from storage</span>
+      </label>
+      <div class="modal-actions">
+        <button class="pill-btn" onclick="closeOverlay('delete-modal')">Cancel</button>
+        <button class="pill-btn" style="background:rgba(251,113,133,0.18);color:var(--danger);" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      tab: 0,
+      parts: 8,
+      concurrent: 2,
+      speedLimitEnabled: false,
+      speedLimitMB: 10,
+      defaultTime: { hour: 2, minute: 0, ampm: 'AM' },
+      autoStartScheduled: true,
+      wifiOnly: true,
+      autoResume: true,
+      completeSound: true,
+      progressNotif: true,
+      libCategory: 'all',
+      libView: 'list',
+      selectMode: false,
+      selectedIds: new Set(),
+      spark: [0, 2, 4, 6, 8, 9, 11, 13, 12, 14, 15, 14],
+      activeMenuId: null,
+      deleteContext: null,
+      clockTarget: 'default',
+      clockMode: 'hour',
+      tempTime: { hour: 2, minute: 0, ampm: 'AM' },
+      pendingScheduleNew: null,
+      ndlFetched: false,
+      ndlLastFetchedUrl: '',
+      ndlEstMB: 0,
+      ndlScheduleTime: null,
+      ndlTimerEdited: false
+    };
+
+    const typeMeta = {
+      video:   { label: 'Video',   short: 'VID', color: '#38BDF8', cls: 'type-video',   svg: '<polygon points="6 4 20 12 6 20 6 4"/>' },
+      audio:   { label: 'Audio',   short: 'AUD', color: '#C084FC', cls: 'type-audio',   svg: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' },
+      app:     { label: 'APK',     short: 'APK', color: '#34D399', cls: 'type-app',     svg: '<rect x="5" y="4" width="14" height="16" rx="3"/><path d="M10 16h4"/>' },
+      archive: { label: 'ZIP',     short: 'ZIP', color: '#FBBF24', cls: 'type-archive', svg: '<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/>' },
+      image:   { label: 'Image',   short: 'IMG', color: '#F472B6', cls: 'type-image',   svg: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>' },
+      doc:     { label: 'Doc',     short: 'DOC', color: '#FB7185', cls: 'type-doc',     svg: '<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>' },
+      none:    { label: 'File',    short: '—',   color: '#9EA4E8', cls: 'type-none',    svg: '<path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>' }
+    };
+
+    let downloads = [
+      {
+        id: 'd1', name: 'Ubuntu_24.04_Desktop_amd64.iso', type: 'archive', ext: 'ISO',
+        totalMB: 1480, downloadedMB: 912, speed: 9.4, status: 'active', resumable: true,
+        url: 'https://releases.ubuntu.com/24.04/ubuntu-24.04-desktop-amd64.iso',
+        path: '/storage/emulated/0/Download/Breeze/Ubuntu_24.04_Desktop_amd64.iso',
+        partsProgress: []
+      },
+      {
+        id: 'd2', name: 'Material_Design_3_Keynote_4K.mp4', type: 'video', ext: 'MP4',
+        totalMB: 640, downloadedMB: 215, speed: 4.8, status: 'active', resumable: true,
+        url: 'https://cdn.example.com/media/md3-keynote-4k.mp4',
+        path: '/storage/emulated/0/Download/Breeze/Material_Design_3_Keynote_4K.mp4',
+        partsProgress: []
+      },
+      {
+        id: 'd3', name: 'Breeze_Browser_v4.2_arm64.apk', type: 'app', ext: 'APK',
+        totalMB: 48, downloadedMB: 12, speed: 0, status: 'paused', resumable: false,
+        url: 'https://dl.breeze.app/builds/v4.2/breeze-arm64.apk',
+        path: '/storage/emulated/0/Download/Breeze/Breeze_Browser_v4.2_arm64.apk',
+        partsProgress: []
+      },
+      {
+        id: 'd4', name: 'Complete_Web_Assets_Pack.zip', type: 'archive', ext: 'ZIP',
+        totalMB: 890, downloadedMB: 0, speed: 0, status: 'queued', resumable: true,
+        scheduleTime: '02:00 AM',
+        url: 'https://assets.example.com/web-pack-2026.zip',
+        path: '/storage/emulated/0/Download/Breeze/Complete_Web_Assets_Pack.zip',
+        partsProgress: []
+      },
+      {
+        id: 'd5', name: 'Synthwave_Night_Mix_FLAC.flac', type: 'audio', ext: 'FLAC',
+        totalMB: 310, downloadedMB: 0, speed: 0, status: 'queued', resumable: true,
+        scheduleTime: '03:30 AM',
+        url: 'https://audio.example.com/synthwave-night.flac',
+        path: '/storage/emulated/0/Download/Breeze/Synthwave_Night_Mix_FLAC.flac',
+        partsProgress: []
+      },
+      {
+        id: 'd6', name: 'Android_Architecture_Guide.pdf', type: 'doc', ext: 'PDF',
+        totalMB: 42, downloadedMB: 0, speed: 0, status: 'queued', resumable: true,
+        scheduleTime: '02:00 AM',
+        url: 'https://docs.example.com/android-architecture.pdf',
+        path: '/storage/emulated/0/Download/Breeze/Android_Architecture_Guide.pdf',
+        partsProgress: []
+      }
+    ];
+
+    let library = [
+      { id: 'l1', name: 'Interstellar_Trailer_HDR.mp4', type: 'video', ext: 'MP4', sizeMB: 420, date: 'Today, 09:12 PM', url: 'https://cdn.example.com/interstellar-hdr.mp4', path: '/storage/emulated/0/Download/Breeze/Interstellar_Trailer_HDR.mp4' },
+      { id: 'l2', name: 'LoFi_Focus_Beats.mp3', type: 'audio', ext: 'MP3', sizeMB: 64, date: 'Today, 06:40 PM', url: 'https://audio.example.com/lofi-focus.mp3', path: '/storage/emulated/0/Download/Breeze/LoFi_Focus_Beats.mp3' },
+      { id: 'l3', name: 'Signal_v7.18_universal.apk', type: 'app', ext: 'APK', sizeMB: 78, date: 'Yesterday', url: 'https://updates.signal.org/android/Signal-7.18.apk', path: '/storage/emulated/0/Download/Breeze/Signal_v7.18_universal.apk' },
+      { id: 'l4', name: 'Icons_Vector_Bundle.zip', type: 'archive', ext: 'ZIP', sizeMB: 135, date: 'Yesterday', url: 'https://assets.example.com/icons-bundle.zip', path: '/storage/emulated/0/Download/Breeze/Icons_Vector_Bundle.zip' },
+      { id: 'l5', name: 'Jaipur_Hawa_Mahal_Night.jpg', type: 'image', ext: 'JPG', sizeMB: 14.5, date: 'Dec 18', url: 'https://photos.example.com/jaipur-night.jpg', path: '/storage/emulated/0/Download/Breeze/Jaipur_Hawa_Mahal_Night.jpg' },
+      { id: 'l6', name: 'System_Design_Notes.pdf', type: 'doc', ext: 'PDF', sizeMB: 22.8, date: 'Dec 17', url: 'https://docs.example.com/sys-design.pdf', path: '/storage/emulated/0/Download/Breeze/System_Design_Notes.pdf' },
+      { id: 'l7', name: 'Flutter_Conf_Demo.mp4', type: 'video', ext: 'MP4', sizeMB: 285, date: 'Dec 16', url: 'https://cdn.example.com/flutter-conf.mp4', path: '/storage/emulated/0/Download/Breeze/Flutter_Conf_Demo.mp4' },
+      { id: 'l8', name: 'Minimal_Wallpaper_Pack.jpg', type: 'image', ext: 'JPG', sizeMB: 9.2, date: 'Dec 15', url: 'https://photos.example.com/minimal-wp.jpg', path: '/storage/emulated/0/Download/Breeze/Minimal_Wallpaper_Pack.jpg' }
+    ];
+
+    const categories = [
+      { id: 'all', label: 'All' },
+      { id: 'video', label: 'Videos' },
+      { id: 'audio', label: 'Audio' },
+      { id: 'app', label: 'Apps' },
+      { id: 'archive', label: 'Archives' },
+      { id: 'image', label: 'Images' },
+      { id: 'doc', label: 'Documents' }
+    ];
+
+    function fmtSize(mb) {
+      if (mb >= 1024) return (mb / 1024).toFixed(2) + ' GB';
+      if (mb < 10) return mb.toFixed(1) + ' MB';
+      return Math.round(mb) + ' MB';
+    }
+    function fmtTime(t) { return `${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')} ${t.ampm}`; }
+
+    function renderFileIcon(type) {
+      const m = typeMeta[type] || typeMeta.doc;
+      return `<div class="file-icon ${m.cls}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${m.svg}</svg>
+      </div>`;
+    }
+
+    function initParts(dl) {
+      const ratio = dl.totalMB > 0 ? dl.downloadedMB / dl.totalMB : 0;
+      const n = dl.customParts || state.parts;
+      if (ratio <= 0) {
+        dl.partsProgress = Array.from({ length: n }, () => 0);
+        return;
+      }
+      if (ratio >= 1) {
+        dl.partsProgress = Array.from({ length: n }, () => 100);
+        return;
+      }
+      dl.partsProgress = Array.from({ length: n }, (_, i) => {
+        const wobble = (Math.sin(i * 1.7 + dl.id.charCodeAt(1)) * 0.14);
+        return Math.max(0, Math.min(100, (ratio + wobble) * 100));
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function copyText(text, label) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        showToast(label || 'Copied to clipboard');
+      } catch { showToast('Could not copy'); }
+    }
+
+    function openOverlay(id) { document.getElementById(id).classList.add('open'); }
+    function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+
+    // ================= NEW DOWNLOAD POPUP LOGIC =================
+    const svgClipboardIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>';
+    const svgCopyIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+
+    function setNdlMode(fetched) {
+      state.ndlFetched = fetched;
+      const urlBtn = document.getElementById('ndl-url-btn');
+      const primaryBtn = document.getElementById('ndl-primary-btn');
+      if (urlBtn) {
+        urlBtn.innerHTML = fetched ? svgCopyIcon : svgClipboardIcon;
+        urlBtn.title = fetched ? 'Copy link' : 'Paste from clipboard';
+        urlBtn.setAttribute('aria-label', fetched ? 'Copy link' : 'Paste from clipboard');
+      }
+      if (primaryBtn) {
+        primaryBtn.textContent = fetched ? 'Download' : 'Fetch';
+      }
+    }
+
+    function openNewDownloadModal() {
+      state.ndlScheduleTime = { ...state.defaultTime };
+      state.ndlTimerEdited = false;
+      state.ndlLastFetchedUrl = '';
+      state.ndlEstMB = 0;
+      document.getElementById('ndl-parts').value = String(state.parts);
+      document.getElementById('ndl-retry').value = '3';
+      document.getElementById('ndl-speed').value = '0';
+      document.getElementById('ndl-timer-btn').textContent = fmtTime(state.ndlScheduleTime);
+      document.getElementById('ndl-url').value = '';
+      document.getElementById('ndl-name').value = '';
+      document.getElementById('ndl-type-input').value = '';
+      document.getElementById('ndl-est-size').textContent = '—';
+      syncNewDlType();
+      setNdlMode(false);
+      openOverlay('new-dl-modal');
+    }
+
+    function onNdlUrlInput() {
+      const val = document.getElementById('ndl-url').value.trim();
+      if (!val) {
+        state.ndlLastFetchedUrl = '';
+        state.ndlEstMB = 0;
+        document.getElementById('ndl-est-size').textContent = '—';
+        if (!document.getElementById('ndl-type-input').value.trim()) syncNewDlType();
+        setNdlMode(false);
+      } else if (state.ndlFetched && val !== state.ndlLastFetchedUrl) {
+        // Revert to Fetch mode whenever the URL is modified to a new un-fetched link
+        setNdlMode(false);
+      }
+    }
+
+    function handleNdlUrlBtn() {
+      if (state.ndlFetched) {
+        copyNewDlLink();
+      } else {
+        pasteFromClipboardOnly();
+      }
+    }
+
+    async function pasteFromClipboardOnly() {
+      let url = '';
+      let clipFailed = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const clip = (await navigator.clipboard.readText()).trim();
+          if (isLikelyUrl(clip)) url = clip;
+        } else {
+          clipFailed = true;
+        }
+      } catch (err) {
+        clipFailed = true;
+      }
+      if (!url) {
+        url = 'https://cdn.example.com/media/Breeze_4K_Trailer.mp4';
+        showToast(clipFailed ? 'Clipboard blocked — pasted sample link' : 'Clipboard empty — pasted sample link');
+      } else {
+        showToast('Link pasted — tap Fetch to load details');
+      }
+      document.getElementById('ndl-url').value = url;
+      setNdlMode(false);
+    }
+
+    function handleNdlPrimaryAction() {
+      if (!state.ndlFetched) {
+        fetchFromClipboard(false);
+      } else {
+        submitNewDownload('start');
+      }
+    }
+
+    function isLikelyUrl(text) {
+      if (!text) return false;
+      return /^(https?|ftp):\/\//i.test(text) || /^magnet:\?/i.test(text) || /^[\w.-]+\.[a-z]{2,}\/.+/i.test(text);
+    }
+
+    function parseDownloadUrl(rawUrl) {
+      let normalized = rawUrl.trim();
+      if (!/^(https?|ftp|magnet):/i.test(normalized) && /^[\w.-]+\.[a-z]{2,}\//i.test(normalized)) {
+        normalized = 'https://' + normalized;
+      }
+      let rawFile = '';
+      try {
+        const parsed = new URL(normalized);
+        const qName = parsed.searchParams.get('filename') || parsed.searchParams.get('file') || parsed.searchParams.get('name');
+        const seg = parsed.pathname.split('/').filter(Boolean).pop();
+        rawFile = decodeURIComponent(qName || seg || '');
+      } catch (e) {
+        rawFile = normalized.split('/').pop().split('?')[0] || '';
+      }
+      rawFile = rawFile.replace(/[\\/:*?"<>|]/g, '_').trim() || 'Breeze_Download.mp4';
+      const dotIdx = rawFile.lastIndexOf('.');
+      const baseName = dotIdx > 0 ? rawFile.slice(0, dotIdx) : rawFile;
+      const ext = dotIdx > 0 ? rawFile.slice(dotIdx + 1).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : 'MP4';
+      return { url: normalized, baseName, ext: ext || 'MP4' };
+    }
+
+    function shakeUrlField(msg) {
+      const pill = document.getElementById('ndl-url-pill');
+      pill.classList.remove('shake');
+      void pill.offsetWidth;
+      pill.classList.add('shake');
+      document.getElementById('ndl-url').focus();
+      showToast(msg);
+    }
+
+    async function fetchFromClipboard(forceClipboard) {
+      let url = forceClipboard ? '' : document.getElementById('ndl-url').value.trim();
+      let clipFailed = false;
+      if (!url) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const clip = (await navigator.clipboard.readText()).trim();
+            if (isLikelyUrl(clip)) url = clip;
+          } else {
+            clipFailed = true;
+          }
+        } catch (err) {
+          // Clipboard read may be blocked in restricted/iframe contexts
+          clipFailed = true;
+        }
+      }
+      if (!url) {
+        url = 'https://cdn.example.com/media/Breeze_4K_Trailer.mp4';
+        showToast(clipFailed ? 'Clipboard blocked — loaded sample link' : 'Clipboard empty — loaded sample link');
+      } else if (forceClipboard || !document.getElementById('ndl-url').value.trim()) {
+        showToast('Link extracted from clipboard');
+      } else {
+        showToast('File details fetched');
+      }
+
+      const info = parseDownloadUrl(url);
+      const detectedType = detectTypeFromExt(info.ext);
+      const mockSizeMB = { video: 640, audio: 48, app: 76, archive: 1146, image: 12.4, doc: 18.5 };
+
+      document.getElementById('ndl-url').value = info.url;
+      document.getElementById('ndl-name').value = info.baseName;
+      document.getElementById('ndl-type-input').value = info.ext;
+      state.ndlEstMB = mockSizeMB[detectedType] || 128;
+      state.ndlLastFetchedUrl = info.url;
+      document.getElementById('ndl-est-size').textContent = fmtSize(state.ndlEstMB);
+
+      syncNewDlType();
+      setNdlMode(true);
+    }
+
+    function detectTypeFromExt(ext) {
+      const e = (ext || '').toUpperCase().replace('.', '').trim();
+      if (['MP4', 'MKV', 'WEBM', 'AVI', 'MOV'].includes(e)) return 'video';
+      if (['MP3', 'FLAC', 'WAV', 'AAC', 'M4A', 'OGG'].includes(e)) return 'audio';
+      if (['APK', 'XAPK', 'EXE', 'DMG'].includes(e)) return 'app';
+      if (['ZIP', 'RAR', '7Z', 'TAR', 'GZ', 'ISO'].includes(e)) return 'archive';
+      if (['JPG', 'JPEG', 'PNG', 'WEBP', 'GIF'].includes(e)) return 'image';
+      return 'doc';
+    }
+
+    function syncNewDlType() {
+      const rawExt = (document.getElementById('ndl-type-input').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const chip = document.getElementById('ndl-ext-chip');
+      const badge = document.getElementById('ndl-resume-badge');
+      if (!rawExt) {
+        document.getElementById('ndl-icon-preview').innerHTML = renderFileIcon('none');
+        chip.textContent = '—';
+        chip.className = 'ext-badge type-none';
+        badge.textContent = 'No link';
+        badge.className = 'resume-pill wait';
+        return;
+      }
+      const type = detectTypeFromExt(rawExt);
+      const resumable = type !== 'app';
+      const m = typeMeta[type] || typeMeta.doc;
+      document.getElementById('ndl-icon-preview').innerHTML = renderFileIcon(type);
+      chip.textContent = m.short;
+      chip.className = 'ext-badge ' + m.cls;
+      badge.textContent = resumable ? 'Resumable' : 'Not Resumable';
+      badge.className = 'resume-pill' + (resumable ? '' : ' no');
+    }
+
+    function copyNewDlLink() {
+      const url = document.getElementById('ndl-url').value.trim();
+      if (url) copyText(url, 'Download link copied');
+    }
+
+    function browseStoragePath() {
+      const paths = [
+        '/storage/emulated/0/Download/Breeze',
+        '/storage/emulated/0/Download/Videos',
+        '/storage/emulated/0/Movies/Breeze',
+        '/storage/emulated/0/SDCard/Downloads'
+      ];
+      openSheet('Select Storage Folder', 'Choose where to save this file', paths.map(p => ({
+        label: p,
+        action: () => {
+          document.getElementById('ndl-path').value = p;
+          showToast('Storage path updated');
+        }
+      })));
+    }
+
+    function openPlayStreamSheet() {
+      const url = document.getElementById('ndl-url').value.trim();
+      if (!url) { shakeUrlField('Fetch or paste a link to stream'); return; }
+      const name = document.getElementById('ndl-name').value.trim() || 'Stream';
+      openSheet('Play Online', name, [
+        { label: 'Play in Built-in Breeze Player', action: () => { closeOverlay('new-dl-modal'); showToast('Opening built-in player…'); } },
+        { label: 'Stream in Local Player (VLC / MX)', action: () => { closeOverlay('new-dl-modal'); showToast('Launching external player…'); } }
+      ]);
+    }
+
+    function readNewDlPayload() {
+      const rawExt = (document.getElementById('ndl-type-input').value || 'MP4').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'BIN';
+      const type = detectTypeFromExt(rawExt);
+      const rawName = document.getElementById('ndl-name').value.trim() || 'New_Download';
+      const strippedName = rawName.replace(/\.[a-z0-9]{1,6}$/i, '');
+      const name = `${strippedName || rawName}.${rawExt.toLowerCase()}`;
+      const url = document.getElementById('ndl-url').value.trim() || 'https://cdn.example.com/' + name;
+      const basePath = (document.getElementById('ndl-path').value.trim() || '/storage/emulated/0/Download/Breeze').replace(/\/+$/, '');
+      const estFallback = { video: 640, audio: 48, app: 76, archive: 1146, image: 12.4, doc: 18.5 };
+      return {
+        id: 'd' + Date.now(),
+        name,
+        type,
+        ext: rawExt,
+        resumable: type !== 'app',
+        totalMB: state.ndlEstMB > 0 ? state.ndlEstMB : (estFallback[type] || 128),
+        downloadedMB: 0,
+        speed: 0,
+        url,
+        path: `${basePath}/${name}`,
+        customParts: Number(document.getElementById('ndl-parts').value),
+        speedLimit: Number(document.getElementById('ndl-speed').value),
+        retries: Number(document.getElementById('ndl-retry').value),
+        scheduleTime: fmtTime(state.ndlScheduleTime || state.defaultTime),
+        partsProgress: []
+      };
+    }
+
+    function submitNewDownload(mode) {
+      const url = document.getElementById('ndl-url').value.trim();
+      if (!url) { shakeUrlField('Tap Fetch or paste a download link first'); return; }
+      const dl = readNewDlPayload();
+      if (mode === 'schedule') {
+        if (state.ndlTimerEdited) {
+          dl.status = 'queued';
+          initParts(dl);
+          downloads.unshift(dl);
+          closeOverlay('new-dl-modal');
+          renderDownloads();
+          switchTab(1);
+          showToast(`Scheduled for ${dl.scheduleTime}`);
+        } else {
+          state.pendingScheduleNew = dl;
+          closeOverlay('new-dl-modal');
+          openClockPicker('new');
+        }
+        return;
+      }
+      if (mode === 'queue') {
+        dl.status = 'paused';
+        dl.speed = 0;
+        initParts(dl);
+        downloads.unshift(dl);
+        closeOverlay('new-dl-modal');
+        renderDownloads();
+        switchTab(0);
+        showToast('Added to Downloads (paused)');
+        return;
+      }
+      dl.status = 'active';
+      dl.speed = 4.2 + Math.random() * 4;
+      initParts(dl);
+      downloads.unshift(dl);
+      closeOverlay('new-dl-modal');
+      renderDownloads();
+      switchTab(0);
+      showToast(`Downloading ${dl.name}`);
+    }
+
+    // ================= 3-TAB SWIPE NAVIGATION =================
+    function switchTab(index) {
+      state.tab = Math.max(0, Math.min(2, index));
+      document.getElementById('swipe-track').style.transform = `translateX(-${state.tab * 33.3333}%)`;
+      document.getElementById('tab-indicator').style.transform = `translateX(${state.tab * 100}%)`;
+      [0, 1, 2].forEach(i => document.getElementById('tab-' + i).classList.toggle('active', i === state.tab));
+      if (state.tab !== 2 && state.selectMode) exitSelection();
+    }
+
+    (function bindSwipe() {
+      const vp = document.getElementById('swipe-viewport');
+      const track = document.getElementById('swipe-track');
+      let startX = 0, startY = 0, dx = 0, active = false, lockH = null;
+      function start(x, y) { startX = x; startY = y; dx = 0; active = true; lockH = null; }
+      function move(x, y) {
+        if (!active) return;
+        const mx = x - startX, my = y - startY;
+        if (lockH === null && (Math.abs(mx) > 12 || Math.abs(my) > 12)) {
+          lockH = Math.abs(mx) > Math.abs(my);
+          if (lockH) { cancelLongPress(); track.classList.add('dragging'); }
+        }
+        if (lockH) {
+          dx = mx;
+          const paneW = vp.offsetWidth;
+          track.style.transform = `translateX(${Math.max(-paneW * 2, Math.min(0, -state.tab * paneW + dx))}px)`;
+        }
+      }
+      function end() {
+        if (!active) return; active = false; track.classList.remove('dragging');
+        if (lockH) {
+          if (dx < -55 && state.tab < 2) switchTab(state.tab + 1);
+          else if (dx > 55 && state.tab > 0) switchTab(state.tab - 1);
+          else switchTab(state.tab);
+        }
+      }
+      vp.addEventListener('touchstart', e => start(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+      vp.addEventListener('touchmove', e => move(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+      vp.addEventListener('touchend', end);
+      vp.addEventListener('mousedown', e => { if (e.target.closest('button, input, select, .chips-row')) return; start(e.clientX, e.clientY); });
+      window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
+      window.addEventListener('mouseup', end);
+    })();
+
+    // ================= RENDER: DOWNLOADS & SCHEDULED =================
+    function updateDashboardMetrics() {
+      const activeItems = downloads.filter(d => d.status === 'active' || d.status === 'paused');
+      const queuedItems = downloads.filter(d => d.status === 'queued');
+      const activeSize = activeItems.reduce((s, d) => s + d.totalMB, 0);
+      const queuedSize = queuedItems.reduce((s, d) => s + d.totalMB, 0);
+      const leftSize = downloads.reduce((s, d) => s + Math.max(0, d.totalMB - d.downloadedMB), 0);
+      const totalSpeed = activeItems.filter(d => d.status === 'active').reduce((s, d) => s + d.speed, 0);
+
+      document.getElementById('badge-active').textContent = activeItems.length;
+      document.getElementById('badge-sched').textContent = queuedItems.length;
+      document.getElementById('live-speed').textContent = totalSpeed.toFixed(1);
+      document.getElementById('dash-parts-label').textContent = `${state.parts} parallel part${state.parts === 1 ? '' : 's'}`;
+      document.getElementById('stat-active-count').textContent = activeItems.length;
+      document.getElementById('stat-active-size').textContent = fmtSize(activeSize);
+      document.getElementById('stat-queued-count').textContent = queuedItems.length;
+      document.getElementById('stat-queued-size').textContent = fmtSize(queuedSize);
+      document.getElementById('stat-left-count').textContent = downloads.length;
+      document.getElementById('stat-left-size').textContent = fmtSize(leftSize);
+      document.getElementById('stat-needed-size').textContent = fmtSize(activeSize + queuedSize);
+      document.getElementById('pause-all-btn').textContent = activeItems.some(d => d.status === 'active') ? 'Pause all' : 'Resume all';
+
+      state.spark.push(totalSpeed);
+      if (state.spark.length > 14) state.spark.shift();
+      const maxS = Math.max(10, ...state.spark);
+      document.getElementById('spark-line').setAttribute('points', state.spark.map((v, i) =>
+        `${((i / (state.spark.length - 1)) * 116).toFixed(1)},${(34 - (v / maxS) * 28).toFixed(1)}`
+      ).join(' '));
+
+      // Category count & size breakdown for queued/active downloads
+      const catEl = document.getElementById('dash-cats');
+      if (catEl) {
+        const pills = categories.filter(c => c.id !== 'all').map(c => {
+          const items = downloads.filter(d => d.type === c.id);
+          if (!items.length) return '';
+          const sz = items.reduce((s, d) => s + d.totalMB, 0);
+          const m = typeMeta[c.id];
+          return `<span class="dash-cat-pill"><span class="dash-cat-dot" style="background:${m.color}"></span>${m.short} ${items.length} • ${fmtSize(sz)}</span>`;
+        }).filter(Boolean).join('');
+        catEl.innerHTML = pills || `<span class="dash-cat-pill">No files queued</span>`;
+      }
+      return { activeItems, queuedItems };
+    }
+
+    function updateLiveStats() {
+      updateDashboardMetrics();
+      downloads.forEach(dl => {
+        if (dl.status !== 'active') return;
+        const card = document.querySelector(`.dl-item[data-dl-id="${dl.id}"]`);
+        if (!card) return;
+        const left = Math.max(0, dl.totalMB - dl.downloadedMB);
+        const pct = Math.min(100, Math.round((dl.downloadedMB / dl.totalMB) * 100));
+        const speedEl = card.querySelector('.js-speed');
+        const progEl = card.querySelector('.js-prog');
+        const leftEl = card.querySelector('.js-left');
+        const pctEl = card.querySelector('.js-pct');
+        if (speedEl) speedEl.textContent = dl.speed.toFixed(1) + ' MB/s';
+        if (progEl) progEl.textContent = `• ${fmtSize(dl.downloadedMB)} / ${fmtSize(dl.totalMB)}`;
+        if (leftEl) leftEl.textContent = `• ${fmtSize(left)} left`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        const fills = card.querySelectorAll('.part-fill');
+        fills.forEach((f, idx) => {
+          if (dl.partsProgress[idx] !== undefined) f.style.width = `${dl.partsProgress[idx].toFixed(1)}%`;
+        });
+      });
+    }
+
+    function renderDownloads() {
+      const { activeItems, queuedItems } = updateDashboardMetrics();
+
+      const activeEl = document.getElementById('active-list');
+      activeEl.innerHTML = !activeItems.length ? `<div class="empty-state">No active downloads</div>` : activeItems.map(dl => {
+        const left = Math.max(0, dl.totalMB - dl.downloadedMB);
+        const pct = Math.min(100, Math.round((dl.downloadedMB / dl.totalMB) * 100));
+        const isRunning = dl.status === 'active';
+        const partsN = dl.customParts || state.parts;
+        if (dl.partsProgress.length !== partsN) initParts(dl);
+        const m = typeMeta[dl.type] || typeMeta.doc;
+        return `<div class="dl-item" data-dl-id="${dl.id}">
+          <div class="dl-row">
+            ${renderFileIcon(dl.type)}
+            <div class="dl-info">
+              <div class="dl-name">${dl.name}</div>
+              <div class="dl-meta">
+                <span class="ext-badge ${m.cls}">${dl.ext}</span>
+                <span class="js-speed">${isRunning ? dl.speed.toFixed(1) + ' MB/s' : 'Paused'}</span>
+                <span class="js-prog">• ${fmtSize(dl.downloadedMB)} / ${fmtSize(dl.totalMB)}</span>
+                <span class="js-left">• ${fmtSize(left)} left</span>
+              </div>
+              <div style="margin-top:5px;"><span class="resume-pill ${dl.resumable ? '' : 'no'}">${dl.resumable ? 'Resume supported' : 'No resume'}</span></div>
+            </div>
+            <div class="dl-actions">
+              <button class="icon-btn" onclick="togglePause('${dl.id}')">${isRunning
+                ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+                : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>'}</button>
+              <button class="icon-btn" onclick="openDownloadSheet('${dl.id}')"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+            </div>
+          </div>
+          <div class="parts-wrap">
+            <div class="parts-bar">${dl.partsProgress.map(p => `<div class="part-seg"><div class="part-fill ${isRunning ? '' : 'paused'}" style="width:${p.toFixed(1)}%"></div></div>`).join('')}</div>
+            <div class="parts-caption"><span>${partsN} parts</span><span class="js-pct">${pct}%</span></div>
+          </div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('sched-meta').textContent = `${queuedItems.length} file${queuedItems.length === 1 ? '' : 's'}`;
+      document.getElementById('sched-banner-time').textContent = fmtTime(state.defaultTime);
+      document.getElementById('set-default-time').textContent = fmtTime(state.defaultTime);
+      document.getElementById('sched-banner-sub').textContent = `${state.autoStartScheduled ? 'Auto-start enabled' : 'Auto-start paused'} • ${state.wifiOnly ? 'Wi-Fi only' : 'Any network'}`;
+
+      const schedEl = document.getElementById('scheduled-list');
+      schedEl.innerHTML = !queuedItems.length ? `<div class="empty-state">No scheduled downloads</div>` : queuedItems.map(dl => {
+        const m = typeMeta[dl.type] || typeMeta.doc;
+        return `<div class="dl-item"><div class="dl-row" style="align-items:center;">
+          ${renderFileIcon(dl.type)}
+          <div class="dl-info">
+            <div class="dl-name">${dl.name}</div>
+            <div class="dl-meta">
+              <span class="ext-badge ${m.cls}">${dl.ext}</span>
+              <span>${fmtSize(dl.totalMB)}</span>
+              <button class="sched-time-chip" onclick="openClockPicker('${dl.id}')">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                ${dl.scheduleTime || fmtTime(state.defaultTime)}
+              </button>
+            </div>
+          </div>
+          <div class="dl-actions">
+            <button class="pill-btn" style="padding:6px 11px;font-size:11.5px;" onclick="startNow('${dl.id}')">Start</button>
+            <button class="icon-btn" onclick="openScheduledSheet('${dl.id}')"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+          </div>
+        </div></div>`;
+      }).join('');
+    }
+
+    function togglePause(id) {
+      const dl = downloads.find(d => d.id === id); if (!dl) return;
+      dl.status = dl.status === 'active' ? 'paused' : 'active';
+      renderDownloads(); showToast(dl.status === 'active' ? 'Resumed download' : 'Paused download');
+    }
+    function togglePauseAll() {
+      const activeItems = downloads.filter(d => d.status === 'active' || d.status === 'paused');
+      const anyRunning = activeItems.some(d => d.status === 'active');
+      activeItems.forEach(d => d.status = anyRunning ? 'paused' : 'active');
+      renderDownloads(); showToast(anyRunning ? 'All downloads paused' : 'All downloads resumed');
+    }
+    function startNow(id) {
+      const dl = downloads.find(d => d.id === id); if (!dl) return;
+      dl.status = 'active'; dl.speed = 3.6 + Math.random() * 4; initParts(dl);
+      renderDownloads(); switchTab(0); showToast(`Started ${dl.name}`);
+    }
+
+    function openSheet(title, sub, items) {
+      document.getElementById('sheet-title').textContent = title;
+      document.getElementById('sheet-sub').textContent = sub;
+      const box = document.getElementById('sheet-items'); box.innerHTML = '';
+      items.forEach(it => {
+        const b = document.createElement('button');
+        b.className = 'sheet-item' + (it.danger ? ' danger' : '');
+        b.textContent = it.label;
+        b.onclick = () => { closeOverlay('action-sheet'); it.action(); };
+        box.appendChild(b);
+      });
+      openOverlay('action-sheet');
+    }
+
+    function openDownloadSheet(id) {
+      const dl = downloads.find(d => d.id === id); if (!dl) return; state.activeMenuId = id;
+      openSheet(dl.name, `${fmtSize(dl.downloadedMB)} / ${fmtSize(dl.totalMB)} • ${dl.ext}`, [
+        { label: dl.status === 'active' ? 'Pause Download' : 'Resume Download', action: () => togglePause(id) },
+        { label: 'Copy Link', action: () => copyText(dl.url, 'Download link copied') },
+        { label: 'Share', action: () => showToast('Opening share sheet…') },
+        { label: 'Replace', action: () => showToast('Existing file will be replaced') },
+        { label: 'Update Download Link', action: () => { document.getElementById('link-input').value = dl.url; openOverlay('link-modal'); } },
+        { label: 'Refresh in Browser', action: () => showToast('Refreshing source page…') },
+        { label: 'Redownload', action: () => { dl.downloadedMB = 0; dl.status = 'active'; initParts(dl); renderDownloads(); showToast('Restarted download'); } },
+        { label: 'Properties', action: () => showProps(dl.name, [
+          ['URL', dl.url],
+          ['Path', dl.path],
+          ['Type', dl.ext],
+          ['Size', fmtSize(dl.totalMB)],
+          ['Threads', `${dl.customParts || state.parts} parallel parts`],
+          ['Speed Limit', dl.speedLimit > 0 ? `${dl.speedLimit} MB/s` : 'Unlimited'],
+          ['Retries', dl.retries === 0 ? 'Infinite (∞)' : `${dl.retries || 3}x`],
+          ['Resume', dl.resumable ? 'Supported' : 'Not supported']
+        ]) },
+        { label: 'Delete Download', danger: true, action: () => openDeleteModal('download', id) }
+      ]);
+    }
+
+    function openScheduledSheet(id) {
+      const dl = downloads.find(d => d.id === id); if (!dl) return; state.activeMenuId = id;
+      openSheet(dl.name, `Scheduled: ${dl.scheduleTime || fmtTime(state.defaultTime)} • ${fmtSize(dl.totalMB)}`, [
+        { label: 'Start Now', action: () => startNow(id) },
+        { label: 'Edit Schedule Time', action: () => openClockPicker(id) },
+        { label: 'Copy Link', action: () => copyText(dl.url, 'Download link copied') },
+        { label: 'Properties', action: () => showProps(dl.name, [['URL', dl.url], ['Path', dl.path], ['Scheduled', dl.scheduleTime || fmtTime(state.defaultTime)], ['Size', fmtSize(dl.totalMB)]]) },
+        { label: 'Remove from Schedule', danger: true, action: () => openDeleteModal('download', id) }
+      ]);
+    }
+
+    function showProps(title, rows) {
+      document.getElementById('props-title').textContent = title;
+      document.getElementById('props-body').innerHTML = rows.map(([k, v]) => `<div class="prop-row"><span class="prop-k">${k}</span><span class="prop-v">${v}</span></div>`).join('');
+      openOverlay('props-modal');
+    }
+
+    function confirmUpdateLink() {
+      const val = document.getElementById('link-input').value.trim();
+      const dl = downloads.find(d => d.id === state.activeMenuId);
+      if (dl && val) { dl.url = val; showToast('Download link updated'); }
+      closeOverlay('link-modal');
+    }
+
+    // ================= LIBRARY + LONG-PRESS MULTI-SELECT =================
+    let pressTimer = null, pressMoved = false, didLongPress = false, pressStartX = 0, pressStartY = 0;
+    function cancelLongPress() { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } }
+    function startLongPress(e, id) {
+      cancelLongPress();
+      pressMoved = false;
+      didLongPress = false;
+      pressStartX = e.clientX || 0;
+      pressStartY = e.clientY || 0;
+      pressTimer = setTimeout(() => {
+        if (!pressMoved) {
+          didLongPress = true;
+          state.selectMode = true;
+          state.selectedIds.add(id);
+          if (navigator.vibrate) { try { navigator.vibrate(25); } catch {} }
+          updateSelectionUI();
+          renderLibrary();
+        }
+      }, 420);
+    }
+    function moveLongPress(e) {
+      if (!pressTimer) return;
+      if (Math.abs((e.clientX || 0) - pressStartX) > 10 || Math.abs((e.clientY || 0) - pressStartY) > 10) {
+        pressMoved = true;
+        cancelLongPress();
+      }
+    }
+    function handleLibTap(id) {
+      if (didLongPress) { didLongPress = false; return; }
+      if (state.selectMode) {
+        if (state.selectedIds.has(id)) state.selectedIds.delete(id); else state.selectedIds.add(id);
+        if (state.selectedIds.size === 0) exitSelection(); else { updateSelectionUI(); renderLibrary(); }
+      } else {
+        const f = library.find(x => x.id === id);
+        if (f) showProps(f.name, [['Category', typeMeta[f.type]?.label || f.type], ['Size', fmtSize(f.sizeMB)], ['Added', f.date], ['Path', f.path], ['URL', f.url]]);
+      }
+    }
+    function updateSelectionUI() {
+      const n = state.selectedIds.size;
+      document.getElementById('select-bar').classList.toggle('visible', state.selectMode);
+      document.getElementById('pill-action-bar').classList.toggle('visible', state.selectMode && n > 0);
+      document.getElementById('select-count').textContent = `${n} selected`;
+      document.getElementById('pill-rename-btn').style.opacity = n === 1 ? '1' : '0.4';
+      document.getElementById('pill-rename-btn').style.pointerEvents = n === 1 ? 'auto' : 'none';
+    }
+    function exitSelection() { state.selectMode = false; state.selectedIds.clear(); updateSelectionUI(); renderLibrary(); }
+    function getFilteredLibrary() { return state.libCategory === 'all' ? library : library.filter(f => f.type === state.libCategory); }
+    function selectAllFiltered() { getFilteredLibrary().forEach(f => state.selectedIds.add(f.id)); state.selectMode = true; updateSelectionUI(); renderLibrary(); }
+    function setLibCategory(cat) { state.libCategory = cat; renderLibrary(); }
+    function setLibView(v) {
+      state.libView = v;
+      document.getElementById('view-list-btn').classList.toggle('active', v === 'list');
+      document.getElementById('view-grid-btn').classList.toggle('active', v === 'grid');
+      renderLibrary();
+    }
+
+    function renderLibrary() {
+      document.getElementById('badge-lib').textContent = library.length;
+      document.getElementById('cat-chips').innerHTML = categories.map(c => {
+        const items = c.id === 'all' ? library : library.filter(f => f.type === c.id);
+        const sz = items.reduce((s, f) => s + f.sizeMB, 0);
+        return `<button class="chip ${state.libCategory === c.id ? 'active' : ''}" onclick="setLibCategory('${c.id}')"><span>${c.label}</span><span class="chip-count">${items.length} • ${fmtSize(sz)}</span></button>`;
+      }).join('');
+      const list = getFilteredLibrary();
+      document.getElementById('lib-summary-text').innerHTML = `<strong>${list.length} file${list.length === 1 ? '' : 's'}</strong> • ${fmtSize(list.reduce((s, f) => s + f.sizeMB, 0))}`;
+      const container = document.getElementById('lib-container');
+      if (!list.length) { container.innerHTML = `<div class="card empty-state">No files in this category</div>`; return; }
+      const checkSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+      if (state.libView === 'list') {
+        container.innerHTML = `<div class="card divider-list">${list.map(f => {
+          const sel = state.selectedIds.has(f.id), m = typeMeta[f.type] || typeMeta.doc;
+          return `<div class="lib-item ${sel ? 'selected' : ''}" oncontextmenu="return false" onpointerdown="startLongPress(event,'${f.id}')" onpointermove="moveLongPress(event)" onpointerup="cancelLongPress()" onpointercancel="cancelLongPress()" onclick="handleLibTap('${f.id}')">
+            ${state.selectMode ? `<div class="lib-check">${sel ? checkSvg : ''}</div>` : renderFileIcon(f.type)}
+            <div class="dl-info"><div class="dl-name">${f.name}</div><div class="dl-meta"><span class="ext-badge ${m.cls}">${f.ext}</span><span>${fmtSize(f.sizeMB)}</span><span>• ${f.date}</span></div></div>
+          </div>`;
+        }).join('')}</div>`;
+      } else {
+        container.innerHTML = `<div class="lib-grid">${list.map(f => {
+          const sel = state.selectedIds.has(f.id), m = typeMeta[f.type] || typeMeta.doc;
+          return `<div class="lib-card ${sel ? 'selected' : ''}" oncontextmenu="return false" onpointerdown="startLongPress(event,'${f.id}')" onpointermove="moveLongPress(event)" onpointerup="cancelLongPress()" onpointercancel="cancelLongPress()" onclick="handleLibTap('${f.id}')">
+            <div class="lib-card-top">${renderFileIcon(f.type)}${state.selectMode ? `<div class="lib-check">${sel ? checkSvg : ''}</div>` : `<span class="ext-badge ${m.cls}">${f.ext}</span>`}</div>
+            <div><div class="dl-name" style="font-size:13px;">${f.name}</div><div class="dl-meta" style="margin-top:3px;"><span>${fmtSize(f.sizeMB)}</span><span>• ${f.date}</span></div></div>
+          </div>`;
+        }).join('')}</div>`;
+      }
+    }
+
+    function bulkLibAction(type) {
+      const selected = library.filter(f => state.selectedIds.has(f.id)); if (!selected.length) return;
+      if (type === 'share') showToast(`Sharing ${selected.length} file${selected.length > 1 ? 's' : ''}…`);
+      if (type === 'link') copyText(selected.map(f => f.url).join('\n'), 'Link copied');
+      if (type === 'folder') showToast('Opened /Download/Breeze');
+      if (type === 'path') copyText(selected.map(f => f.path).join('\n'), 'Path copied');
+    }
+    function openRenameModal() {
+      if (state.selectedIds.size !== 1) return;
+      const f = library.find(x => x.id === [...state.selectedIds][0]); if (!f) return;
+      document.getElementById('rename-input').value = f.name; openOverlay('rename-modal');
+    }
+    function confirmRename() {
+      const val = document.getElementById('rename-input').value.trim();
+      const f = library.find(x => x.id === [...state.selectedIds][0]);
+      if (f && val) { f.name = val; renderLibrary(); showToast('File renamed'); }
+      closeOverlay('rename-modal');
+    }
+    function openSelectedLibProps() {
+      const selected = library.filter(f => state.selectedIds.has(f.id)); if (!selected.length) return;
+      if (selected.length === 1) { const f = selected[0]; showProps(f.name, [['Size', fmtSize(f.sizeMB)], ['Type', f.ext], ['Added', f.date], ['Path', f.path], ['URL', f.url]]); }
+      else showProps(`${selected.length} Files Selected`, [['Total Size', fmtSize(selected.reduce((s, f) => s + f.sizeMB, 0))], ['Folder', '/storage/emulated/0/Download/Breeze']]);
+    }
+    function openDeleteModal(context, id) {
+      state.deleteContext = { context, id };
+      const chk = document.getElementById('delete-storage-chk');
+      if (chk) chk.checked = true;
+      if (context === 'download') {
+        const dl = downloads.find(d => d.id === id);
+        document.getElementById('delete-title').textContent = 'Delete Download?';
+        document.getElementById('delete-desc').textContent = dl ? `Remove "${dl.name}" from downloads?` : 'Remove this download?';
+      } else {
+        const n = state.selectedIds.size;
+        document.getElementById('delete-title').textContent = `Delete ${n} file${n > 1 ? 's' : ''}?`;
+        document.getElementById('delete-desc').textContent = 'Selected files will be removed from Library.';
+      }
+      openOverlay('delete-modal');
+    }
+    function confirmDelete() {
+      if (!state.deleteContext) return;
+      const fromStorage = document.getElementById('delete-storage-chk')?.checked;
+      if (state.deleteContext.context === 'download') {
+        downloads = downloads.filter(d => d.id !== state.deleteContext.id);
+        renderDownloads();
+        showToast(fromStorage ? 'Download & partial file deleted' : 'Removed from downloads');
+      } else {
+        library = library.filter(f => !state.selectedIds.has(f.id));
+        exitSelection();
+        showToast(fromStorage ? 'Deleted from storage' : 'Removed from library');
+      }
+      closeOverlay('delete-modal');
+    }
+
+    // ================= SETTINGS PAGE =================
+    function openSettings() { document.getElementById('settings-page').classList.add('open'); }
+    function closeSettings() { document.getElementById('settings-page').classList.remove('open'); }
+    function setParts(n) {
+      state.parts = n; document.getElementById('set-parts-val').textContent = n;
+      document.querySelectorAll('#parts-pills .seg-pill').forEach(btn => btn.classList.toggle('active', Number(btn.textContent) === n));
+      downloads.forEach(dl => { dl.customParts = null; initParts(dl); }); renderDownloads(); showToast(`Parallel parts set to ${n}`);
+    }
+    function setConcurrent(v) { state.concurrent = Number(v); document.getElementById('set-conc-val').textContent = v; }
+    function setSpeedLimit(v) { state.speedLimitMB = Number(v); document.getElementById('set-speed-sub').textContent = `Limited to ${v} MB/s`; }
+    function toggleSetting(key, btn) {
+      state[key] = !state[key]; btn.classList.toggle('on', state[key]);
+      if (key === 'speedLimitEnabled') {
+        document.getElementById('speed-slider-wrap').style.display = state[key] ? 'block' : 'none';
+        document.getElementById('set-speed-sub').textContent = state[key] ? `Limited to ${state.speedLimitMB} MB/s` : 'Unlimited download speed';
+      }
+      renderDownloads();
+    }
+
+    // ================= ROUND ANALOG CLOCK PICKER =================
+    function openClockPicker(target) {
+      state.clockTarget = target;
+      if (target === 'new-edit' || target === 'new') {
+        state.tempTime = { ...(state.ndlScheduleTime || state.defaultTime) };
+      } else {
+        state.tempTime = { ...state.defaultTime };
+      }
+      if (target !== 'default' && target !== 'new' && target !== 'new-edit') {
+        const dl = downloads.find(d => d.id === target);
+        if (dl && dl.scheduleTime) {
+          const m = dl.scheduleTime.match(/(\d+):(\d+)\s*(AM|PM)/i);
+          if (m) state.tempTime = { hour: Number(m[1]), minute: Number(m[2]), ampm: m[3].toUpperCase() };
+        }
+      }
+      state.clockMode = 'hour'; renderClock(); openOverlay('clock-modal');
+    }
+    function cancelClockPicker() {
+      const wasNew = state.clockTarget === 'new' && state.pendingScheduleNew;
+      state.pendingScheduleNew = null;
+      closeOverlay('clock-modal');
+      if (wasNew) openOverlay('new-dl-modal');
+    }
+    function setClockMode(mode) { state.clockMode = mode; renderClock(); }
+    function setClockAmPm(val) { state.tempTime.ampm = val; renderClock(); }
+    function renderClock() {
+      const hEl = document.getElementById('tp-hour'), mEl = document.getElementById('tp-min');
+      hEl.textContent = String(state.tempTime.hour).padStart(2, '0');
+      mEl.textContent = String(state.tempTime.minute).padStart(2, '0');
+      hEl.classList.toggle('active', state.clockMode === 'hour');
+      mEl.classList.toggle('active', state.clockMode === 'minute');
+      document.getElementById('tp-am').classList.toggle('active', state.tempTime.ampm === 'AM');
+      document.getElementById('tp-pm').classList.toggle('active', state.tempTime.ampm === 'PM');
+      const deg = state.clockMode === 'hour' ? (state.tempTime.hour % 12) * 30 : state.tempTime.minute * 6;
+      document.getElementById('clock-hand').style.transform = `translateX(-50%) rotate(${deg}deg)`;
+      const r = 84, cx = 116, cy = 116;
+      document.getElementById('clock-nums').innerHTML = Array.from({ length: 12 }, (_, i) => {
+        const val = state.clockMode === 'hour' ? (i === 0 ? 12 : i) : i * 5;
+        const label = state.clockMode === 'hour' ? val : String(val).padStart(2, '0');
+        const ang = (i * 30 - 90) * Math.PI / 180;
+        const sel = state.clockMode === 'hour' ? state.tempTime.hour === val : state.tempTime.minute === val;
+        return `<div class="clock-num ${sel ? 'selected' : ''}" style="left:${cx + r * Math.cos(ang)}px;top:${cy + r * Math.sin(ang)}px;">${label}</div>`;
+      }).join('');
+    }
+    (function bindClockDial() {
+      const dial = document.getElementById('clock-dial'); let dragging = false;
+      function pick(e) {
+        const rect = dial.getBoundingClientRect();
+        const px = e.touches ? e.touches[0].clientX : e.clientX, py = e.touches ? e.touches[0].clientY : e.clientY;
+        let deg = Math.atan2(py - (rect.top + rect.height / 2), px - (rect.left + rect.width / 2)) * 180 / Math.PI + 90;
+        if (deg < 0) deg += 360;
+        if (state.clockMode === 'hour') { const h = Math.round(deg / 30) % 12; state.tempTime.hour = h === 0 ? 12 : h; }
+        else state.tempTime.minute = Math.round(deg / 6) % 60;
+        renderClock();
+      }
+      dial.addEventListener('mousedown', e => { dragging = true; pick(e); });
+      window.addEventListener('mousemove', e => { if (dragging) pick(e); });
+      window.addEventListener('mouseup', () => { if (dragging && state.clockMode === 'hour') { dragging = false; setClockMode('minute'); } else dragging = false; });
+      dial.addEventListener('touchstart', e => { dragging = true; pick(e); }, { passive: true });
+      dial.addEventListener('touchmove', e => { if (dragging) pick(e); }, { passive: true });
+      dial.addEventListener('touchend', () => { if (dragging && state.clockMode === 'hour') { dragging = false; setClockMode('minute'); } else dragging = false; });
+    })();
+
+    function saveClockTime() {
+      const formatted = fmtTime(state.tempTime);
+      if (state.clockTarget === 'new-edit') {
+        state.ndlScheduleTime = { ...state.tempTime };
+        state.ndlTimerEdited = true;
+        const timerBtn = document.getElementById('ndl-timer-btn');
+        if (timerBtn) timerBtn.textContent = formatted;
+        showToast(`Timer set to ${formatted}`);
+      } else if (state.clockTarget === 'new' && state.pendingScheduleNew) {
+        const dl = state.pendingScheduleNew;
+        dl.status = 'queued';
+        dl.scheduleTime = formatted;
+        initParts(dl);
+        downloads.unshift(dl);
+        state.pendingScheduleNew = null;
+        switchTab(1);
+        showToast(`Scheduled for ${formatted}`);
+      } else if (state.clockTarget === 'default') {
+        state.defaultTime = { ...state.tempTime };
+        showToast(`Default time set to ${formatted}`);
+      } else {
+        const dl = downloads.find(d => d.id === state.clockTarget);
+        if (dl) dl.scheduleTime = formatted;
+        showToast(`Scheduled for ${formatted}`);
+      }
+      renderDownloads();
+      closeOverlay('clock-modal');
+    }
+
+    // ================= LIVE SIMULATION =================
+    function tick() {
+      downloads.forEach(dl => {
+        if (dl.status === 'active') {
+          const globalCap = state.speedLimitEnabled ? state.speedLimitMB / 2 : 14;
+          const cap = dl.speedLimit > 0 ? Math.min(globalCap, dl.speedLimit) : globalCap;
+          dl.speed = Math.max(0.4, Math.min(cap, dl.speed + (Math.random() - 0.48) * 1.4));
+          dl.downloadedMB = Math.min(dl.totalMB, dl.downloadedMB + dl.speed * 0.35);
+          const ratio = dl.totalMB > 0 ? (dl.downloadedMB / dl.totalMB) * 100 : 0;
+          dl.partsProgress = dl.partsProgress.map(p => Math.min(100, Math.max(p, ratio + (Math.random() - 0.3) * 1.2)));
+          if (dl.downloadedMB >= dl.totalMB) { dl.downloadedMB = 0; initParts(dl); }
+        }
+      });
+      updateLiveStats();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      downloads.forEach(initParts);
+      renderDownloads();
+      renderLibrary();
+      setInterval(tick, 900);
+    });
+  </script>
+</body>
+</html>

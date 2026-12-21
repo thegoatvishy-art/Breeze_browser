@@ -1,0 +1,2602 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Breeze — Tabs</title>
+  <style>
+    /* =====================================================================
+       Theme Tokens: True AMOLED Black & Pure White (Neutral, Minimal)
+       ===================================================================== */
+    :root {
+      --bg: #000000;
+      --surface: #0f0f12;
+      --surface-2: #16161a;
+      --surface-hover: #1e1e24;
+      --border: #1d1d23;
+      --border-strong: #2e2e36;
+      --fg: #f4f4f5;
+      --muted: #8b8b96;
+      --pill-bg: #16161a;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-fg: #000000;
+      --danger: #f43f5e;
+      --danger-bg: rgba(244, 63, 94, 0.16);
+      --archive-color: #14b8a6;
+      --archive-bg: rgba(20, 184, 166, 0.18);
+      --dock-bg: rgba(15, 15, 18, 0.94);
+      --modal-backdrop: rgba(0, 0, 0, 0.78);
+      --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.42);
+      --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.68);
+      --preview-bg: #09090b;
+      --preview-line: #1f1f26;
+      --favicon-bg: #1f1f26;
+      --favicon-fg: #d4d4d8;
+    }
+
+    [data-theme="light"] {
+      --bg: #ffffff;
+      --surface: #f4f4f5;
+      --surface-2: #ffffff;
+      --surface-hover: #eceef1;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --fg: #09090b;
+      --muted: #71717a;
+      --pill-bg: #f4f4f5;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.11);
+      --accent-fg: #ffffff;
+      --danger: #e11d48;
+      --danger-bg: rgba(225, 29, 72, 0.12);
+      --archive-color: #0d9488;
+      --archive-bg: rgba(13, 148, 136, 0.14);
+      --dock-bg: rgba(255, 255, 255, 0.95);
+      --modal-backdrop: rgba(9, 9, 11, 0.44);
+      --shadow-card: 0 2px 10px rgba(9, 9, 11, 0.05);
+      --shadow-dock: 0 10px 28px rgba(9, 9, 11, 0.12);
+      --preview-bg: #f8f8fa;
+      --preview-line: #e4e4e7;
+      --favicon-bg: #e4e4e7;
+      --favicon-fg: #3f3f46;
+    }
+
+    /* Subtle Deep Slate Incognito Palette */
+    body.incognito {
+      --bg: #090a0f;
+      --surface: #12141d;
+      --surface-2: #171a26;
+      --surface-hover: #1e2232;
+      --border: #232738;
+      --border-strong: #323850;
+      --accent: #a78bfa;
+      --accent-soft: rgba(167, 139, 250, 0.16);
+      --accent-fg: #090a0f;
+      --dock-bg: rgba(18, 20, 29, 0.95);
+      --preview-bg: #0d0f17;
+      --preview-line: #232738;
+      --favicon-bg: #232738;
+      --favicon-fg: #c4b5fd;
+    }
+
+    /* =====================================================================
+       Base Reset
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-bottom: 104px;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+       Sticky Compact Top Header Bar
+       ===================================================================== */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    }
+
+    .header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      background: var(--pill-bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--surface-2);
+      color: var(--fg);
+      border-color: var(--border);
+    }
+
+    body.incognito .seg-btn[data-mode="incognito"].active {
+      border-color: rgba(167, 139, 250, 0.45);
+      color: #ddd6fe;
+    }
+
+    .seg-count {
+      font-size: 0.66rem;
+      opacity: 0.75;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .select-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--pill-bg);
+      color: var(--fg);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .select-toggle-btn:hover { background: var(--surface-hover); }
+    .select-toggle-btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .select-toggle-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover { background: var(--pill-bg); color: var(--fg); }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn svg { width: 16px; height: 16px; }
+
+    .badge-dot {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      min-width: 14px;
+      height: 14px;
+      padding: 0 3px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-size: 0.58rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    [data-theme="dark"] .icon-moon { display: none; }
+    [data-theme="light"] .icon-sun { display: none; }
+
+    /* =====================================================================
+       Main Container & Section Labels
+       ===================================================================== */
+    .main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-label {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 2px 6px;
+      display: block;
+    }
+
+    /* =====================================================================
+       Pinned Tabs Strip (Aligned 2-Column Compact Grid)
+       ===================================================================== */
+    .pinned-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pinned-chip {
+      height: 44px;
+      padding: 0 6px 0 10px;
+      border-radius: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      min-width: 0;
+      width: 100%;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    .pinned-chip:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .pinned-chip.active-tab { border-color: var(--accent); }
+    .pinned-chip.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1.5px var(--accent);
+    }
+
+    .pinned-chip.drag-origin { opacity: 0.25; }
+    .pinned-chip.drag-over {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .pinned-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pinned-unpin-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .pinned-unpin-btn:hover {
+      background: var(--pill-bg);
+      color: var(--fg);
+    }
+
+    .pinned-unpin-btn svg { width: 13px; height: 13px; }
+
+    /* =====================================================================
+       Tab Group Folder Cards (Swipeable & Draggable Header)
+       ===================================================================== */
+    .group-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+
+    .group-card.drag-origin { opacity: 0.28; }
+    .group-card.drag-over {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .group-swipe-shell {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .group-swipe-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 12px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+
+    .group-swipe-bg.show-archive { opacity: 1; background: var(--archive-bg); }
+    .group-swipe-bg.show-delete { opacity: 1; background: var(--danger-bg); }
+    .group-swipe-bg.show-archive .swipe-action.left,
+    .group-swipe-bg.show-delete .swipe-action.right {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .group-header {
+      position: relative;
+      z-index: 2;
+      background: var(--surface);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 4px 2px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+      will-change: transform;
+    }
+
+    .group-header.springing {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    }
+
+    .group-drag-handle {
+      width: 22px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      cursor: grab;
+      flex-shrink: 0;
+      touch-action: none;
+      border-radius: 6px;
+    }
+
+    .group-drag-handle:active {
+      cursor: grabbing;
+      color: var(--fg);
+      background: var(--pill-bg);
+    }
+
+    .group-drag-handle svg { width: 13px; height: 13px; pointer-events: none; }
+
+    .group-drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.96;
+      background: var(--surface-2);
+      border: 1.5px solid var(--accent);
+      border-radius: 14px;
+      padding: 9px 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.58);
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    .group-toggle {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: transparent;
+      border: none;
+      text-align: left;
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .group-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--group-color, var(--accent));
+      flex-shrink: 0;
+    }
+
+    .group-name {
+      font-size: 0.82rem;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .group-count {
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--border);
+    }
+
+    .chevron {
+      width: 14px;
+      height: 14px;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .group-card.collapsed .chevron { transform: rotate(-90deg); }
+    .group-card.collapsed .tabs-wrap { display: none; }
+
+    /* =====================================================================
+       Chrome-Style Tall Grid Cards (3:4, min-height 200px) & Compact List
+       ===================================================================== */
+    .tabs-wrap.grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .tabs-wrap.list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .tab-swipe-shell {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--surface);
+      touch-action: pan-y;
+    }
+
+    .tabs-wrap.grid .tab-swipe-shell {
+      aspect-ratio: 3 / 4;
+      min-height: 200px;
+    }
+
+    .swipe-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 16px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+
+    .swipe-bg.show-archive { opacity: 1; background: var(--archive-bg); }
+    .swipe-bg.show-delete { opacity: 1; background: var(--danger-bg); }
+
+    .swipe-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 14px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      opacity: 0.35;
+      transform: scale(0.92);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+
+    .swipe-action svg { width: 17px; height: 17px; }
+    .swipe-action.left { color: var(--archive-color); }
+    .swipe-action.right { color: var(--danger); }
+
+    .swipe-bg.show-archive .swipe-action.left,
+    .swipe-bg.show-delete .swipe-action.right {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .tab-item {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      will-change: transform;
+      transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .tab-item.springing {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, border-color 0.15s ease;
+    }
+
+    .tab-item.active-tab { border-color: var(--accent); }
+    .tab-item.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1.5px var(--accent);
+    }
+
+    .tab-item.drag-origin { opacity: 0.25; }
+    .tab-item.drag-over {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.94;
+      border-color: var(--accent) !important;
+      box-shadow: 0 24px 52px rgba(0, 0, 0, 0.62) !important;
+      transform-origin: center center;
+      margin: 0 !important;
+      will-change: transform;
+    }
+
+    .tab-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 6px 7px 7px;
+      min-width: 0;
+      flex-shrink: 0;
+    }
+
+    .drag-handle {
+      width: 20px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      cursor: grab;
+      flex-shrink: 0;
+      touch-action: none;
+      border-radius: 6px;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+      color: var(--fg);
+      background: var(--pill-bg);
+    }
+
+    .drag-handle svg { width: 13px; height: 13px; pointer-events: none; }
+
+    .select-check {
+      width: 19px;
+      height: 19px;
+      border-radius: 999px;
+      border: 1.8px solid var(--border-strong);
+      background: var(--bg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--accent-fg);
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .selected .select-check {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .select-check svg { width: 11px; height: 11px; }
+
+    .favicon {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--favicon-bg);
+      color: var(--favicon-fg);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.66rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .tab-text { flex: 1; min-width: 0; }
+
+    .tab-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .tab-domain {
+      font-size: 0.66rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tabs-wrap.grid .tab-head .tab-domain { display: none; }
+
+    .tab-mini-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .tab-mini-btn:hover { background: var(--pill-bg); color: var(--fg); }
+    .tab-mini-btn svg { width: 14px; height: 14px; }
+
+    .tab-preview {
+      flex: 1;
+      margin: 0 6px 6px;
+      border-radius: 11px;
+      background: var(--preview-bg);
+      border: 1px solid var(--border);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .preview-top { display: flex; align-items: center; gap: 4px; }
+    .p-dot { width: 5px; height: 5px; border-radius: 999px; background: var(--border-strong); }
+
+    .preview-skeleton { display: flex; flex-direction: column; gap: 7px; margin: auto 0; }
+    .p-bar { height: 6px; border-radius: 999px; background: var(--preview-line); }
+    .p-bar.w85 { width: 85%; }
+    .p-bar.w65 { width: 65%; }
+    .p-bar.w45 { width: 45%; }
+
+    .domain-pill {
+      align-self: flex-start;
+      max-width: 100%;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.64rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tabs-wrap.list .tab-preview { display: none; }
+    .tabs-wrap.list .tab-head { padding: 10px 8px 10px 9px; gap: 8px; }
+    .tabs-wrap.list .tab-title { font-size: 0.84rem; }
+    .tabs-wrap.list .tab-domain { font-size: 0.7rem; }
+
+    .empty-state {
+      text-align: center;
+      padding: 72px 24px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .empty-state h3 { color: var(--fg); font-size: 0.96rem; font-weight: 600; }
+    .empty-state p { font-size: 0.8rem; }
+
+    /* =====================================================================
+       Bottom Pill Dock (Mathematically Dead-Center '+' Button)
+       ===================================================================== */
+    .bottom-dock {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 420px;
+      height: 56px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--dock-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-dock);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      z-index: 35;
+    }
+
+    .dock-left { justify-self: start; }
+    .dock-center { justify-self: center; }
+    .dock-right { justify-self: end; }
+
+    .dock-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--fg);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .dock-btn:hover { background: var(--pill-bg); }
+    .dock-btn svg { width: 15px; height: 15px; }
+
+    .dock-add {
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      border: none;
+      background: var(--fg);
+      color: var(--bg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .dock-add:active { transform: scale(0.92); }
+    .dock-add svg { width: 20px; height: 20px; }
+
+    /* =====================================================================
+       Multi-Select Floating Bottom Pill Action Bar
+       ===================================================================== */
+    .select-bar {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 20px);
+      max-width: 520px;
+      min-height: 56px;
+      padding: 6px 8px 6px 12px;
+      border-radius: 999px;
+      background: var(--dock-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1.5px solid var(--accent);
+      box-shadow: var(--shadow-dock);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      z-index: 36;
+    }
+
+    .select-info { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .select-count { font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+
+    .select-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .select-actions::-webkit-scrollbar { display: none; }
+
+    .pill-action {
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--pill-bg);
+      color: var(--fg);
+      font-size: 0.71rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease;
+    }
+
+    .pill-action svg { width: 12px; height: 12px; flex-shrink: 0; }
+    .pill-action:hover { background: var(--surface-hover); }
+    .pill-action.primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+    .pill-action.danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: transparent;
+    }
+    .pill-action:disabled { opacity: 0.36; pointer-events: none; }
+
+    /* =====================================================================
+       Modals & Bottom Sheets
+       ===================================================================== */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--modal-backdrop);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .overlay.open { opacity: 1; pointer-events: auto; }
+
+    .sheet {
+      width: 100%;
+      max-width: 440px;
+      max-height: 82dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 14px 16px max(18px, env(safe-area-inset-bottom));
+      transform: translateY(18px);
+      transition: transform 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .overlay.open .sheet { transform: translateY(0); }
+
+    .sheet-handle {
+      width: 34px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      margin: 0 auto 4px;
+    }
+
+    .sheet-title { font-size: 0.94rem; font-weight: 700; padding: 0 4px; }
+    .sheet-sub { font-size: 0.8rem; color: var(--muted); padding: 0 4px; line-height: 1.4; }
+
+    .menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 13px;
+      border: none;
+      background: transparent;
+      color: var(--fg);
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .menu-item:hover { background: var(--pill-bg); }
+    .menu-item.danger { color: var(--danger); }
+    .menu-item svg { width: 16px; height: 16px; opacity: 0.85; flex-shrink: 0; }
+
+    .divider { height: 1px; background: var(--border); margin: 2px 4px; }
+
+    .input-field {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 13px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .input-field:focus { border-color: var(--accent); }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+
+    .color-swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 2.5px solid transparent;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+
+    .color-swatch.selected { transform: scale(1.12); border-color: var(--fg); }
+
+    .sheet-buttons { display: flex; gap: 8px; margin-top: 4px; }
+
+    .btn-secondary, .btn-primary, .btn-danger {
+      flex: 1;
+      height: 40px;
+      border-radius: 13px;
+      border: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary { background: var(--pill-bg); color: var(--fg); border: 1px solid var(--border); }
+    .btn-primary { background: var(--accent); color: var(--accent-fg); }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+
+    .archive-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    /* =====================================================================
+       Toast Pill with Undo Support
+       ===================================================================== */
+    .toast {
+      position: fixed;
+      bottom: max(82px, calc(env(safe-area-inset-bottom) + 70px));
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: var(--fg);
+      color: var(--bg);
+      padding: 8px 14px 8px 16px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-undo {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Compact Sticky Top Bar -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="segmented" role="tablist" aria-label="Tab mode">
+        <button class="seg-btn active" type="button" data-mode="normal" role="tab">
+          <span>Tabs</span>
+          <span class="seg-count" id="normalCount">0</span>
+        </button>
+        <button class="seg-btn" type="button" data-mode="incognito" role="tab">
+          <span>Incognito</span>
+          <span class="seg-count" id="incognitoCount">0</span>
+        </button>
+      </div>
+
+      <div class="header-actions">
+        <button id="selectToggleBtn" class="select-toggle-btn" type="button" aria-pressed="false" title="Multiple Select">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+            <polyline points="8 12 11 15 16 9"></polyline>
+          </svg>
+          <span id="selectToggleLabel">Select</span>
+        </button>
+
+        <button id="viewToggle" class="icon-btn" type="button" title="Toggle Grid / List view" aria-label="Toggle view"></button>
+
+        <button id="themeToggle" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <button id="archiveBtn" class="icon-btn" type="button" title="Archived tabs" aria-label="Archived tabs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="5" rx="1"></rect>
+            <path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"></path>
+            <path d="M10 13h4"></path>
+          </svg>
+          <span id="archiveBadge" class="badge-dot hidden">0</span>
+        </button>
+
+        <button id="menuBtn" class="icon-btn" type="button" title="More options" aria-label="More options">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="5" r="1.8"></circle>
+            <circle cx="12" cy="12" r="1.8"></circle>
+            <circle cx="12" cy="19" r="1.8"></circle>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="mainContent" class="main"></main>
+
+  <!-- Bottom Pill Dock (Dead-Center '+' Button via grid 1fr auto 1fr) -->
+  <nav id="bottomDock" class="bottom-dock" aria-label="Tab actions">
+    <button id="dockIncognito" class="dock-btn dock-left" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 11h18"></path>
+        <path d="M5 11l1.8-5.2A2 2 0 0 1 8.7 4.5h6.6a2 2 0 0 1 1.9 1.3L19 11"></path>
+        <circle cx="8.5" cy="16.5" r="2.5"></circle>
+        <circle cx="15.5" cy="16.5" r="2.5"></circle>
+        <path d="M11 16.5h2"></path>
+      </svg>
+      <span id="dockIncLabel">Incognito</span>
+    </button>
+
+    <button id="dockNewTab" class="dock-add dock-center" type="button" aria-label="New tab" title="New tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+
+    <button id="dockClose" class="dock-btn dock-right" type="button">Close</button>
+  </nav>
+
+  <!-- Floating Multi-Select Bottom Pill Bar -->
+  <div id="selectBar" class="select-bar hidden" role="region" aria-label="Multi-select actions">
+    <div class="select-info">
+      <span id="selectCount" class="select-count">0 selected</span>
+      <button id="selAllBtn" class="pill-action" type="button">All</button>
+    </div>
+    <div class="select-actions">
+      <button id="selPinBtn" class="pill-action" type="button"></button>
+      <button id="selGroupBtn" class="pill-action primary" type="button">Group</button>
+      <button id="selArchiveBtn" class="pill-action" type="button">Archive</button>
+      <button id="selDeleteBtn" class="pill-action danger" type="button">Delete</button>
+      <button id="selCancelBtn" class="pill-action" type="button">Done</button>
+    </div>
+  </div>
+
+  <!-- Shared Modal / Bottom Sheet -->
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true">
+    <div id="sheet" class="sheet"></div>
+  </div>
+
+  <!-- Toast Pill with Undo -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" class="toast-undo hidden" type="button">Undo</button>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'breeze_tabs_v5';
+      const HOLD_MS = 220;
+      const CANCEL_MOVE_PX = 12;
+
+      const GROUP_COLORS = [
+        { name: 'Slate Blue', hex: '#60a5fa' },
+        { name: 'Muted Cyan', hex: '#22d3ee' },
+        { name: 'Sage Green', hex: '#34d399' },
+        { name: 'Warm Sand', hex: '#fbbf24' },
+        { name: 'Soft Rose', hex: '#fb7185' },
+        { name: 'Dusty Violet', hex: '#a78bfa' }
+      ];
+
+      function defaultState() {
+        return {
+          theme: 'dark',
+          view: 'grid',
+          mode: 'normal',
+          activeTabId: 't1',
+          groups: [
+            { id: 'g1', name: 'Dev & Reference', color: '#22d3ee', incognito: false, collapsed: false },
+            { id: 'g2', name: 'Reading', color: '#a78bfa', incognito: false, collapsed: false }
+          ],
+          tabs: [
+            { id: 't1', title: 'DuckDuckGo', url: 'duckduckgo.com', letter: 'D', incognito: false, pinned: true, groupId: null },
+            { id: 't2', title: 'Wikipedia', url: 'en.wikipedia.org', letter: 'W', incognito: false, pinned: true, groupId: null },
+            { id: 't3', title: 'MDN Docs', url: 'developer.mozilla.org', letter: 'M', incognito: false, pinned: false, groupId: 'g1' },
+            { id: 't4', title: 'GitHub', url: 'github.com', letter: 'G', incognito: false, pinned: false, groupId: 'g1' },
+            { id: 't5', title: 'Hacker News', url: 'news.ycombinator.com', letter: 'H', incognito: false, pinned: false, groupId: 'g2' },
+            { id: 't6', title: 'YouTube', url: 'youtube.com', letter: 'Y', incognito: false, pinned: false, groupId: null },
+            { id: 't7', title: 'Reddit', url: 'reddit.com', letter: 'R', incognito: false, pinned: false, groupId: null },
+            { id: 't8', title: 'Breeze Home', url: 'breeze://home', letter: 'B', incognito: false, pinned: false, groupId: null },
+            { id: 'ti1', title: 'Private Tab', url: 'breeze://incognito', letter: 'P', incognito: true, pinned: false, groupId: null }
+          ],
+          archived: [],
+          archivedGroups: []
+        };
+      }
+
+      /**
+       * Safe localStorage loader with full schema validation.
+       * Automatically falls back to defaultState() if data is missing, corrupt,
+       * or has an empty tabs array.
+       */
+      function loadState() {
+        const fallback = defaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return fallback;
+
+          const validTabs = Array.isArray(parsed.tabs) && parsed.tabs.length > 0;
+          if (!validTabs) return fallback;
+
+          return {
+            theme: parsed.theme === 'light' ? 'light' : 'dark',
+            view: parsed.view === 'list' ? 'list' : 'grid',
+            mode: parsed.mode === 'incognito' ? 'incognito' : 'normal',
+            activeTabId: parsed.activeTabId || parsed.tabs[0].id,
+            groups: Array.isArray(parsed.groups) ? parsed.groups : fallback.groups,
+            tabs: parsed.tabs,
+            archived: Array.isArray(parsed.archived) ? parsed.archived : [],
+            archivedGroups: Array.isArray(parsed.archivedGroups) ? parsed.archivedGroups : []
+          };
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignore storage quota or private mode errors
+        }
+      }
+
+      /**
+       * Removes any tab group that has 0 remaining non-pinned tabs in its mode.
+       * Returns pruned groups so Undo can restore them cleanly.
+       */
+      function pruneEmptyGroups() {
+        const pruned = [];
+        state.groups = state.groups.filter(function (g) {
+          const hasTabs = state.tabs.some(function (t) {
+            return !t.pinned && t.incognito === g.incognito && t.groupId === g.id;
+          });
+          if (!hasTabs) pruned.push(g);
+          return hasTabs;
+        });
+        return pruned;
+      }
+
+      function uid(prefix) {
+        return prefix + '_' + Math.random().toString(36).slice(2, 8);
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      let state = loadState();
+      let selectMode = false;
+      let selectedIds = new Set();
+      let toastTimer = null;
+      let undoAction = null;
+      let suppressNextClick = false;
+
+      // DOM References
+      const htmlEl = document.documentElement;
+      const mainContent = document.getElementById('mainContent');
+      const normalCount = document.getElementById('normalCount');
+      const incognitoCount = document.getElementById('incognitoCount');
+      const selectToggleBtn = document.getElementById('selectToggleBtn');
+      const selectToggleLabel = document.getElementById('selectToggleLabel');
+      const viewToggle = document.getElementById('viewToggle');
+      const themeToggle = document.getElementById('themeToggle');
+      const archiveBtn = document.getElementById('archiveBtn');
+      const archiveBadge = document.getElementById('archiveBadge');
+      const menuBtn = document.getElementById('menuBtn');
+      const bottomDock = document.getElementById('bottomDock');
+      const dockIncognito = document.getElementById('dockIncognito');
+      const dockIncLabel = document.getElementById('dockIncLabel');
+      const dockNewTab = document.getElementById('dockNewTab');
+      const dockClose = document.getElementById('dockClose');
+      const selectBar = document.getElementById('selectBar');
+      const selectCount = document.getElementById('selectCount');
+      const selAllBtn = document.getElementById('selAllBtn');
+      const selPinBtn = document.getElementById('selPinBtn');
+      const selGroupBtn = document.getElementById('selGroupBtn');
+      const selArchiveBtn = document.getElementById('selArchiveBtn');
+      const selDeleteBtn = document.getElementById('selDeleteBtn');
+      const selCancelBtn = document.getElementById('selCancelBtn');
+      const overlay = document.getElementById('overlay');
+      const sheet = document.getElementById('sheet');
+      const toastEl = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+      const toastUndo = document.getElementById('toastUndo');
+
+      // Minimal SVG Icon Helpers
+      function dotsSvg() { return '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>'; }
+      function closeSvg() { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'; }
+      function checkSvg() { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'; }
+      function gripSvg() { return '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>'; }
+      function pinSvg() { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1z"/></svg>'; }
+      function groupSvg() { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><line x1="17" y1="13" x2="17" y2="21"/><line x1="13" y1="17" x2="21" y2="17"/></svg>'; }
+      function archiveSvg() { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>'; }
+      function trashSvg() { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>'; }
+      function editSvg() { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>'; }
+
+      function showToast(msg, onUndo) {
+        toastText.textContent = msg;
+        undoAction = typeof onUndo === 'function' ? onUndo : null;
+        toastUndo.classList.toggle('hidden', !undoAction);
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove('show');
+          undoAction = null;
+        }, onUndo ? 3800 : 1600);
+      }
+
+      toastUndo.addEventListener('click', function () {
+        if (undoAction) {
+          const fn = undoAction;
+          undoAction = null;
+          toastEl.classList.remove('show');
+          fn();
+        }
+      });
+
+      function openSheet(html, onReady) {
+        sheet.innerHTML = '<div class="sheet-handle"></div>' + html;
+        overlay.classList.add('open');
+        if (typeof onReady === 'function') onReady(sheet);
+      }
+
+      function closeSheet() {
+        overlay.classList.remove('open');
+      }
+
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) closeSheet();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeSheet();
+      });
+
+      function getCurrentModeTabs() {
+        const isInc = state.mode === 'incognito';
+        return state.tabs.filter(function (t) { return t.incognito === isInc; });
+      }
+
+      function syncChrome() {
+        htmlEl.setAttribute('data-theme', state.theme === 'light' ? 'light' : 'dark');
+        document.body.classList.toggle('incognito', state.mode === 'incognito');
+
+        document.querySelectorAll('.seg-btn').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.mode === state.mode);
+        });
+
+        normalCount.textContent = state.tabs.filter(function (t) { return !t.incognito; }).length;
+        incognitoCount.textContent = state.tabs.filter(function (t) { return t.incognito; }).length;
+
+        const archLen = state.archived.length + state.archivedGroups.length;
+        archiveBadge.textContent = archLen;
+        archiveBadge.classList.toggle('hidden', archLen === 0);
+
+        dockIncLabel.textContent = state.mode === 'incognito' ? 'Normal' : 'Incognito';
+
+        selectToggleBtn.classList.toggle('active', selectMode);
+        selectToggleBtn.setAttribute('aria-pressed', String(selectMode));
+        selectToggleLabel.textContent = selectMode ? 'Done' : 'Select';
+
+        viewToggle.innerHTML = state.view === 'grid'
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+
+        bottomDock.classList.toggle('hidden', selectMode);
+        selectBar.classList.toggle('hidden', !selectMode);
+
+        const modeTabs = getCurrentModeTabs();
+        const allSelected = modeTabs.length > 0 && modeTabs.every(function (t) { return selectedIds.has(t.id); });
+        selAllBtn.textContent = allSelected ? 'None' : 'All';
+
+        const selectedTabsList = modeTabs.filter(function (t) { return selectedIds.has(t.id); });
+        const allSelPinned = selectedTabsList.length > 0 && selectedTabsList.every(function (t) { return t.pinned; });
+        selPinBtn.innerHTML = pinSvg() + '<span>' + (allSelPinned ? 'Unpin' : 'Pin') + '</span>';
+        selPinBtn.disabled = selectedIds.size === 0;
+
+        selectCount.textContent = selectedIds.size + ' selected';
+        selGroupBtn.disabled = selectedIds.size === 0;
+        selArchiveBtn.disabled = selectedIds.size === 0;
+        selDeleteBtn.disabled = selectedIds.size === 0;
+      }
+
+      /* ===================================================================
+         Pointer Events Tab Gestures: Tap-and-Hold Drag + Swipe Left/Right
+         =================================================================== */
+      function attachGestures(opts) {
+        if (selectMode) return;
+        const cardEl = opts.cardEl;
+        const shellEl = opts.shellEl;
+        const bgEl = opts.bgEl;
+        const tab = opts.tab;
+        const allowSwipe = Boolean(opts.allowSwipe);
+
+        let gesture = null;
+        let holdTimer = null;
+        let pointerId = null;
+        let startX = 0;
+        let startY = 0;
+        let offsetX = 0;
+        let offsetY = 0;
+        let ghost = null;
+        let targetTabId = null;
+
+        function startDrag(ev) {
+          if (gesture === 'dragging') return;
+          gesture = 'dragging';
+          clearTimeout(holdTimer);
+          holdTimer = null;
+
+          const rect = cardEl.getBoundingClientRect();
+          ghost = cardEl.cloneNode(true);
+          ghost.classList.add('drag-ghost');
+          ghost.style.width = rect.width + 'px';
+          ghost.style.height = rect.height + 'px';
+          offsetX = ev.clientX - rect.left;
+          offsetY = ev.clientY - rect.top;
+          ghost.style.transform = 'translate3d(' + (ev.clientX - offsetX) + 'px, ' + (ev.clientY - offsetY) + 'px, 0) scale(1.04)';
+          document.body.appendChild(ghost);
+
+          cardEl.classList.add('drag-origin');
+          if (navigator.vibrate) navigator.vibrate(18);
+          try { cardEl.setPointerCapture(pointerId); } catch (err) {}
+        }
+
+        function cleanup() {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onEnd);
+          window.removeEventListener('pointercancel', onEnd);
+          try { if (pointerId !== null) cardEl.releasePointerCapture(pointerId); } catch (err) {}
+          gesture = null;
+          pointerId = null;
+        }
+
+        function onMove(ev) {
+          if (ev.pointerId !== pointerId) return;
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+
+          if (gesture === 'pending') {
+            if (Math.abs(dy) > CANCEL_MOVE_PX && Math.abs(dy) >= Math.abs(dx)) {
+              cleanup();
+              return;
+            }
+            if (allowSwipe && Math.abs(dx) > CANCEL_MOVE_PX && Math.abs(dx) > Math.abs(dy)) {
+              clearTimeout(holdTimer);
+              holdTimer = null;
+              gesture = 'swiping';
+              cardEl.classList.remove('springing');
+              try { cardEl.setPointerCapture(pointerId); } catch (err) {}
+            }
+          }
+
+          if (gesture === 'dragging' && ghost) {
+            ev.preventDefault();
+            ghost.style.transform = 'translate3d(' + (ev.clientX - offsetX) + 'px, ' + (ev.clientY - offsetY) + 'px, 0) scale(1.04)';
+
+            const under = document.elementFromPoint(ev.clientX, ev.clientY);
+            const tCard = under ? under.closest('.tab-item[data-id]') : null;
+            document.querySelectorAll('.tab-item.drag-over').forEach(function (n) { n.classList.remove('drag-over'); });
+            if (tCard && tCard.dataset.id !== tab.id) {
+              tCard.classList.add('drag-over');
+              targetTabId = tCard.dataset.id;
+            } else {
+              targetTabId = null;
+            }
+            return;
+          }
+
+          if (gesture === 'swiping' && bgEl) {
+            ev.preventDefault();
+            cardEl.style.transform = 'translate3d(' + dx + 'px, 0, 0)';
+            if (dx > 12) {
+              bgEl.classList.add('show-archive');
+              bgEl.classList.remove('show-delete');
+            } else if (dx < -12) {
+              bgEl.classList.add('show-delete');
+              bgEl.classList.remove('show-archive');
+            } else {
+              bgEl.classList.remove('show-archive', 'show-delete');
+            }
+          }
+        }
+
+        function onEnd(ev) {
+          if (ev.pointerId !== pointerId) return;
+          const dx = ev.clientX - startX;
+          const mode = gesture;
+          const dropId = targetTabId;
+
+          if (mode === 'dragging') {
+            cardEl.classList.remove('drag-origin');
+            if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+            ghost = null;
+            document.querySelectorAll('.tab-item.drag-over').forEach(function (n) { n.classList.remove('drag-over'); });
+            targetTabId = null;
+            cleanup();
+
+            suppressNextClick = true;
+            setTimeout(function () { suppressNextClick = false; }, 80);
+
+            if (dropId && dropId !== tab.id) {
+              reorderTabs(tab.id, dropId);
+            }
+            return;
+          }
+
+          if (mode === 'swiping') {
+            const width = (shellEl || cardEl).getBoundingClientRect().width || 220;
+            const threshold = Math.max(82, width * 0.32);
+            cleanup();
+
+            suppressNextClick = true;
+            setTimeout(function () { suppressNextClick = false; }, 80);
+
+            if (Math.abs(dx) >= threshold) {
+              const dir = dx > 0 ? 1 : -1;
+              cardEl.classList.add('springing');
+              cardEl.style.transform = 'translate3d(' + (dir * (width + 60)) + 'px, 0, 0)';
+              cardEl.style.opacity = '0';
+              setTimeout(function () {
+                if (dir > 0) archiveWithUndo(tab.id);
+                else deleteWithUndo(tab.id);
+              }, 190);
+            } else {
+              cardEl.classList.add('springing');
+              cardEl.style.transform = 'translate3d(0, 0, 0)';
+              if (bgEl) bgEl.classList.remove('show-archive', 'show-delete');
+            }
+            return;
+          }
+
+          cleanup();
+        }
+
+        cardEl.addEventListener('pointerdown', function (e) {
+          if (selectMode) return;
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          if (e.target.closest('.tab-mini-btn, .pinned-unpin-btn')) return;
+
+          pointerId = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+          targetTabId = null;
+
+          if (e.target.closest('.drag-handle')) {
+            e.preventDefault();
+            gesture = 'pending';
+            window.addEventListener('pointermove', onMove, { passive: false });
+            window.addEventListener('pointerup', onEnd);
+            window.addEventListener('pointercancel', onEnd);
+            startDrag(e);
+            return;
+          }
+
+          gesture = 'pending';
+          window.addEventListener('pointermove', onMove, { passive: false });
+          window.addEventListener('pointerup', onEnd);
+          window.addEventListener('pointercancel', onEnd);
+
+          holdTimer = setTimeout(function () {
+            if (gesture === 'pending') startDrag(e);
+          }, HOLD_MS);
+        });
+      }
+
+      /* ===================================================================
+         Pointer Events Folder Gestures: Tap-and-Hold Drag + Swipe L/R
+         =================================================================== */
+      function attachGroupGestures(opts) {
+        if (selectMode) return;
+        const headerEl = opts.headerEl;
+        const shellEl = opts.shellEl;
+        const bgEl = opts.bgEl;
+        const cardEl = opts.cardEl;
+        const group = opts.group;
+        const tabCount = opts.tabCount;
+
+        let gesture = null;
+        let holdTimer = null;
+        let pointerId = null;
+        let startX = 0;
+        let startY = 0;
+        let offsetX = 0;
+        let offsetY = 0;
+        let ghost = null;
+        let targetGroupId = null;
+
+        function startDrag(ev) {
+          if (gesture === 'dragging') return;
+          gesture = 'dragging';
+          clearTimeout(holdTimer);
+          holdTimer = null;
+
+          const rect = headerEl.getBoundingClientRect();
+          ghost = document.createElement('div');
+          ghost.className = 'group-drag-ghost';
+          ghost.style.width = Math.min(rect.width, 320) + 'px';
+          ghost.innerHTML =
+            '<span class="group-dot" style="background:' + group.color + '"></span>' +
+            '<span class="group-name">' + escapeHtml(group.name) + '</span>' +
+            '<span class="group-count">' + tabCount + '</span>';
+          offsetX = Math.min(ev.clientX - rect.left, rect.width - 20);
+          offsetY = ev.clientY - rect.top;
+          ghost.style.transform = 'translate3d(' + (ev.clientX - offsetX) + 'px, ' + (ev.clientY - offsetY) + 'px, 0) scale(1.03)';
+          document.body.appendChild(ghost);
+
+          cardEl.classList.add('drag-origin');
+          if (navigator.vibrate) navigator.vibrate(20);
+          try { headerEl.setPointerCapture(pointerId); } catch (err) {}
+        }
+
+        function cleanup() {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onEnd);
+          window.removeEventListener('pointercancel', onEnd);
+          try { if (pointerId !== null) headerEl.releasePointerCapture(pointerId); } catch (err) {}
+          gesture = null;
+          pointerId = null;
+        }
+
+        function onMove(ev) {
+          if (ev.pointerId !== pointerId) return;
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+
+          if (gesture === 'pending') {
+            if (Math.abs(dy) > CANCEL_MOVE_PX && Math.abs(dy) >= Math.abs(dx)) {
+              cleanup();
+              return;
+            }
+            if (Math.abs(dx) > CANCEL_MOVE_PX && Math.abs(dx) > Math.abs(dy)) {
+              clearTimeout(holdTimer);
+              holdTimer = null;
+              gesture = 'swiping';
+              headerEl.classList.remove('springing');
+              try { headerEl.setPointerCapture(pointerId); } catch (err) {}
+            }
+          }
+
+          if (gesture === 'dragging' && ghost) {
+            ev.preventDefault();
+            ghost.style.transform = 'translate3d(' + (ev.clientX - offsetX) + 'px, ' + (ev.clientY - offsetY) + 'px, 0) scale(1.03)';
+
+            const under = document.elementFromPoint(ev.clientX, ev.clientY);
+            const tCard = under ? under.closest('.group-card[data-group-id]') : null;
+            document.querySelectorAll('.group-card.drag-over').forEach(function (n) { n.classList.remove('drag-over'); });
+            if (tCard && tCard.dataset.groupId !== group.id) {
+              tCard.classList.add('drag-over');
+              targetGroupId = tCard.dataset.groupId;
+            } else {
+              targetGroupId = null;
+            }
+            return;
+          }
+
+          if (gesture === 'swiping' && bgEl) {
+            ev.preventDefault();
+            headerEl.style.transform = 'translate3d(' + dx + 'px, 0, 0)';
+            if (dx > 12) {
+              bgEl.classList.add('show-archive');
+              bgEl.classList.remove('show-delete');
+            } else if (dx < -12) {
+              bgEl.classList.add('show-delete');
+              bgEl.classList.remove('show-archive');
+            } else {
+              bgEl.classList.remove('show-archive', 'show-delete');
+            }
+          }
+        }
+
+        function onEnd(ev) {
+          if (ev.pointerId !== pointerId) return;
+          const dx = ev.clientX - startX;
+          const mode = gesture;
+          const dropId = targetGroupId;
+
+          if (mode === 'dragging') {
+            cardEl.classList.remove('drag-origin');
+            if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+            ghost = null;
+            document.querySelectorAll('.group-card.drag-over').forEach(function (n) { n.classList.remove('drag-over'); });
+            targetGroupId = null;
+            cleanup();
+
+            suppressNextClick = true;
+            setTimeout(function () { suppressNextClick = false; }, 80);
+
+            if (dropId && dropId !== group.id) {
+              reorderGroups(group.id, dropId);
+            }
+            return;
+          }
+
+          if (mode === 'swiping') {
+            const width = (shellEl || headerEl).getBoundingClientRect().width || 300;
+            const threshold = Math.max(88, width * 0.32);
+            cleanup();
+
+            suppressNextClick = true;
+            setTimeout(function () { suppressNextClick = false; }, 80);
+
+            if (Math.abs(dx) >= threshold) {
+              const dir = dx > 0 ? 1 : -1;
+              headerEl.classList.add('springing');
+              headerEl.style.transform = 'translate3d(' + (dir * (width + 60)) + 'px, 0, 0)';
+              headerEl.style.opacity = '0';
+              setTimeout(function () {
+                if (dir > 0) archiveGroupWithUndo(group.id);
+                else deleteGroupWithUndo(group.id);
+              }, 190);
+            } else {
+              headerEl.classList.add('springing');
+              headerEl.style.transform = 'translate3d(0, 0, 0)';
+              if (bgEl) bgEl.classList.remove('show-archive', 'show-delete');
+            }
+            return;
+          }
+
+          cleanup();
+        }
+
+        headerEl.addEventListener('pointerdown', function (e) {
+          if (selectMode) return;
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          if (e.target.closest('.group-menu-btn')) return;
+
+          pointerId = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+          targetGroupId = null;
+
+          if (e.target.closest('.group-drag-handle')) {
+            e.preventDefault();
+            gesture = 'pending';
+            window.addEventListener('pointermove', onMove, { passive: false });
+            window.addEventListener('pointerup', onEnd);
+            window.addEventListener('pointercancel', onEnd);
+            startDrag(e);
+            return;
+          }
+
+          gesture = 'pending';
+          window.addEventListener('pointermove', onMove, { passive: false });
+          window.addEventListener('pointerup', onEnd);
+          window.addEventListener('pointercancel', onEnd);
+
+          holdTimer = setTimeout(function () {
+            if (gesture === 'pending') startDrag(e);
+          }, HOLD_MS);
+        });
+      }
+
+      /**
+       * Creates a swipeable + draggable tab element (Grid card or List row).
+       */
+      function createTabItem(tab) {
+        const isSel = selectedIds.has(tab.id);
+        const shell = document.createElement('div');
+        shell.className = 'tab-swipe-shell';
+
+        const bg = document.createElement('div');
+        bg.className = 'swipe-bg';
+        bg.innerHTML =
+          '<span class="swipe-action left">' + archiveSvg() + '<span>Archive</span></span>' +
+          '<span class="swipe-action right"><span>Delete</span>' + trashSvg() + '</span>';
+
+        const item = document.createElement('div');
+        item.className = 'tab-item' +
+          (state.activeTabId === tab.id ? ' active-tab' : '') +
+          (isSel ? ' selected' : '');
+        item.dataset.id = tab.id;
+
+        item.innerHTML =
+          '<div class="tab-head">' +
+            (selectMode
+              ? '<span class="select-check">' + (isSel ? checkSvg() : '') + '</span>'
+              : '<span class="drag-handle" title="Drag to reorder" aria-label="Drag to reorder">' + gripSvg() + '</span>'
+            ) +
+            '<span class="favicon">' + escapeHtml(tab.letter || 'B') + '</span>' +
+            '<div class="tab-text">' +
+              '<div class="tab-title">' + escapeHtml(tab.title) + '</div>' +
+              '<div class="tab-domain">' + escapeHtml(tab.url) + '</div>' +
+            '</div>' +
+            (!selectMode
+              ? '<button class="tab-mini-btn" type="button" aria-label="Tab options">' + dotsSvg() + '</button>'
+              : ''
+            ) +
+          '</div>' +
+          '<div class="tab-preview">' +
+            '<div class="preview-top"><span class="p-dot"></span><span class="p-dot"></span><span class="p-dot"></span></div>' +
+            '<div class="preview-skeleton"><div class="p-bar w85"></div><div class="p-bar w65"></div><div class="p-bar w45"></div></div>' +
+            '<span class="domain-pill">' + escapeHtml(tab.url) + '</span>' +
+          '</div>';
+
+        const menuBtnEl = item.querySelector('.tab-mini-btn');
+        if (menuBtnEl) {
+          menuBtnEl.addEventListener('click', function (e) {
+            e.stopPropagation();
+            openTabMenu(tab.id);
+          });
+        }
+
+        item.addEventListener('click', function () {
+          if (suppressNextClick) {
+            suppressNextClick = false;
+            return;
+          }
+          if (selectMode) {
+            toggleSelect(tab.id);
+            return;
+          }
+          state.activeTabId = tab.id;
+          saveState();
+          showToast('Opened ' + tab.title);
+          render();
+        });
+
+        item.addEventListener('contextmenu', function (e) {
+          e.preventDefault();
+          if (!selectMode) openTabMenu(tab.id);
+        });
+
+        attachGestures({ cardEl: item, shellEl: shell, bgEl: bg, tab: tab, allowSwipe: true });
+
+        shell.appendChild(bg);
+        shell.appendChild(item);
+        return shell;
+      }
+
+      function reorderTabs(fromId, toId) {
+        const fromIdx = state.tabs.findIndex(function (t) { return t.id === fromId; });
+        const toIdx = state.tabs.findIndex(function (t) { return t.id === toId; });
+        if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+
+        const targetTab = state.tabs[toIdx];
+        const moved = state.tabs.splice(fromIdx, 1)[0];
+        moved.pinned = targetTab.pinned;
+        moved.groupId = targetTab.pinned ? null : targetTab.groupId;
+
+        const insertAt = state.tabs.findIndex(function (t) { return t.id === toId; });
+        state.tabs.splice(insertAt, 0, moved);
+        pruneEmptyGroups();
+        saveState();
+        showToast('Tab reordered');
+        render();
+      }
+
+      function reorderGroups(fromId, toId) {
+        const fromIdx = state.groups.findIndex(function (g) { return g.id === fromId; });
+        const toIdx = state.groups.findIndex(function (g) { return g.id === toId; });
+        if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+
+        const moved = state.groups.splice(fromIdx, 1)[0];
+        const insertAt = state.groups.findIndex(function (g) { return g.id === toId; });
+        state.groups.splice(insertAt, 0, moved);
+        saveState();
+        showToast('Folder reordered');
+        render();
+      }
+
+      function render() {
+        syncChrome();
+        const isInc = state.mode === 'incognito';
+        const modeTabs = getCurrentModeTabs();
+        const modeGroups = state.groups.filter(function (g) { return g.incognito === isInc; });
+
+        mainContent.innerHTML = '';
+
+        if (modeTabs.length === 0) {
+          mainContent.innerHTML =
+            '<div class="empty-state">' +
+              '<h3>No ' + (isInc ? 'Incognito' : 'open') + ' tabs</h3>' +
+              '<p>Tap + below to open a new ' + (isInc ? 'private ' : '') + 'tab.</p>' +
+            '</div>';
+          return;
+        }
+
+        // 1. Aligned 2-Column Pinned Tabs Strip
+        const pinned = modeTabs.filter(function (t) { return t.pinned; });
+        if (pinned.length > 0) {
+          const sec = document.createElement('section');
+          sec.innerHTML = '<span class="section-label">Pinned</span>';
+          const grid = document.createElement('div');
+          grid.className = 'pinned-grid';
+
+          pinned.forEach(function (tab) {
+            const isSel = selectedIds.has(tab.id);
+            const chip = document.createElement('div');
+            chip.className = 'pinned-chip tab-item' +
+              (state.activeTabId === tab.id ? ' active-tab' : '') +
+              (isSel ? ' selected' : '');
+            chip.dataset.id = tab.id;
+            chip.innerHTML =
+              (selectMode
+                ? '<span class="select-check">' + (isSel ? checkSvg() : '') + '</span>'
+                : '<span class="favicon">' + escapeHtml(tab.letter || 'B') + '</span>'
+              ) +
+              '<span class="pinned-title">' + escapeHtml(tab.title) + '</span>' +
+              (!selectMode
+                ? '<button class="pinned-unpin-btn" type="button" title="Unpin tab" aria-label="Unpin ' + escapeHtml(tab.title) + '">' + pinSvg() + '</button>'
+                : ''
+              );
+
+            const unpinBtn = chip.querySelector('.pinned-unpin-btn');
+            if (unpinBtn) {
+              unpinBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                tab.pinned = false;
+                saveState();
+                showToast('Unpinned "' + tab.title + '"');
+                render();
+              });
+            }
+
+            attachGestures({ cardEl: chip, shellEl: chip, bgEl: null, tab: tab, allowSwipe: false });
+
+            chip.addEventListener('click', function () {
+              if (suppressNextClick) { suppressNextClick = false; return; }
+              if (selectMode) { toggleSelect(tab.id); return; }
+              state.activeTabId = tab.id;
+              saveState();
+              showToast('Opened ' + tab.title);
+              render();
+            });
+            chip.addEventListener('contextmenu', function (e) {
+              e.preventDefault();
+              if (!selectMode) openTabMenu(tab.id);
+            });
+            grid.appendChild(chip);
+          });
+
+          sec.appendChild(grid);
+          mainContent.appendChild(sec);
+        }
+
+        // 2. Draggable & Swipeable Tab Groups
+        modeGroups.forEach(function (group) {
+          const gTabs = modeTabs.filter(function (t) { return !t.pinned && t.groupId === group.id; });
+          const card = document.createElement('section');
+          card.className = 'group-card' + (group.collapsed ? ' collapsed' : '');
+          card.dataset.groupId = group.id;
+          card.style.setProperty('--group-color', group.color);
+
+          card.innerHTML =
+            '<div class="group-swipe-shell">' +
+              '<div class="group-swipe-bg">' +
+                '<span class="swipe-action left">' + archiveSvg() + '<span>Archive</span></span>' +
+                '<span class="swipe-action right"><span>Delete</span>' + trashSvg() + '</span>' +
+              '</div>' +
+              '<div class="group-header">' +
+                (!selectMode ? '<span class="group-drag-handle" title="Drag folder to reorder" aria-label="Drag folder">' + gripSvg() + '</span>' : '') +
+                '<button class="group-toggle" type="button">' +
+                  '<span class="group-dot"></span>' +
+                  '<span class="group-name">' + escapeHtml(group.name) + '</span>' +
+                  '<span class="group-count">' + gTabs.length + '</span>' +
+                  '<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>' +
+                '</button>' +
+                '<button class="icon-btn group-menu-btn" type="button" aria-label="Group options">' + dotsSvg() + '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="tabs-wrap ' + state.view + '"></div>';
+
+          card.querySelector('.group-toggle').addEventListener('click', function () {
+            if (suppressNextClick) { suppressNextClick = false; return; }
+            group.collapsed = !group.collapsed;
+            saveState();
+            render();
+          });
+
+          card.querySelector('.group-menu-btn').addEventListener('click', function (e) {
+            e.stopPropagation();
+            openGroupMenu(group.id);
+          });
+
+          attachGroupGestures({
+            headerEl: card.querySelector('.group-header'),
+            shellEl: card.querySelector('.group-swipe-shell'),
+            bgEl: card.querySelector('.group-swipe-bg'),
+            cardEl: card,
+            group: group,
+            tabCount: gTabs.length
+          });
+
+          const wrap = card.querySelector('.tabs-wrap');
+          gTabs.forEach(function (t) { wrap.appendChild(createTabItem(t)); });
+          if (gTabs.length === 0) {
+            wrap.innerHTML = '<div style="grid-column:1/-1;font-size:0.76rem;color:var(--muted);padding:10px 6px;">Empty group</div>';
+          }
+          mainContent.appendChild(card);
+        });
+
+        // 3. Ungrouped Open Tabs
+        const openTabs = modeTabs.filter(function (t) { return !t.pinned && !t.groupId; });
+        if (openTabs.length > 0) {
+          const sec = document.createElement('section');
+          if (pinned.length > 0 || modeGroups.length > 0) {
+            sec.innerHTML = '<span class="section-label">Open Tabs</span>';
+          }
+          const wrap = document.createElement('div');
+          wrap.className = 'tabs-wrap ' + state.view;
+          openTabs.forEach(function (t) { wrap.appendChild(createTabItem(t)); });
+          sec.appendChild(wrap);
+          mainContent.appendChild(sec);
+        }
+      }
+
+      /* ===================================================================
+         Actions: Delete/Archive with Undo, Selection, Groups & Modals
+         =================================================================== */
+      function deleteWithUndo(tabId) {
+        const idx = state.tabs.findIndex(function (t) { return t.id === tabId; });
+        if (idx < 0) return;
+        const removed = state.tabs[idx];
+        state.tabs.splice(idx, 1);
+        const prunedGroups = pruneEmptyGroups();
+        saveState();
+        render();
+        showToast('Deleted "' + removed.title + '"', function () {
+          prunedGroups.forEach(function (g) {
+            if (!state.groups.some(function (x) { return x.id === g.id; })) state.groups.push(g);
+          });
+          state.tabs.splice(Math.min(idx, state.tabs.length), 0, removed);
+          saveState();
+          render();
+        });
+      }
+
+      function archiveWithUndo(tabId) {
+        const idx = state.tabs.findIndex(function (t) { return t.id === tabId; });
+        if (idx < 0) return;
+        const original = state.tabs[idx];
+        const archivedCopy = Object.assign({}, original, { pinned: false, groupId: null });
+        state.tabs.splice(idx, 1);
+        state.archived.unshift(archivedCopy);
+        const prunedGroups = pruneEmptyGroups();
+        saveState();
+        render();
+        showToast('Archived "' + original.title + '"', function () {
+          state.archived = state.archived.filter(function (t) { return t.id !== archivedCopy.id; });
+          prunedGroups.forEach(function (g) {
+            if (!state.groups.some(function (x) { return x.id === g.id; })) state.groups.push(g);
+          });
+          state.tabs.splice(Math.min(idx, state.tabs.length), 0, original);
+          saveState();
+          render();
+        });
+      }
+
+      function deleteGroupWithUndo(groupId) {
+        const gIdx = state.groups.findIndex(function (g) { return g.id === groupId; });
+        if (gIdx < 0) return;
+        const group = state.groups[gIdx];
+        const groupTabs = state.tabs.filter(function (t) { return !t.pinned && t.groupId === groupId; });
+        state.groups.splice(gIdx, 1);
+        state.tabs = state.tabs.filter(function (t) { return !(!t.pinned && t.groupId === groupId); });
+        saveState();
+        render();
+        showToast('Deleted folder "' + group.name + '"', function () {
+          state.groups.splice(Math.min(gIdx, state.groups.length), 0, group);
+          groupTabs.forEach(function (t) { state.tabs.push(t); });
+          saveState();
+          render();
+        });
+      }
+
+      function archiveGroupWithUndo(groupId) {
+        const gIdx = state.groups.findIndex(function (g) { return g.id === groupId; });
+        if (gIdx < 0) return;
+        const group = state.groups[gIdx];
+        const groupTabs = state.tabs.filter(function (t) { return !t.pinned && t.groupId === groupId; });
+        const archivedEntry = {
+          id: group.id,
+          name: group.name,
+          color: group.color,
+          incognito: group.incognito,
+          tabs: groupTabs.map(function (t) { return Object.assign({}, t); })
+        };
+        state.groups.splice(gIdx, 1);
+        state.tabs = state.tabs.filter(function (t) { return !(!t.pinned && t.groupId === groupId); });
+        state.archivedGroups.unshift(archivedEntry);
+        saveState();
+        render();
+        showToast('Archived folder "' + group.name + '"', function () {
+          state.archivedGroups = state.archivedGroups.filter(function (x) { return x.id !== archivedEntry.id; });
+          state.groups.splice(Math.min(gIdx, state.groups.length), 0, group);
+          groupTabs.forEach(function (t) { state.tabs.push(t); });
+          saveState();
+          render();
+        });
+      }
+
+      function toggleSelect(id) {
+        if (selectedIds.has(id)) selectedIds.delete(id);
+        else selectedIds.add(id);
+        render();
+      }
+
+      function exitSelectMode() {
+        selectMode = false;
+        selectedIds.clear();
+        render();
+      }
+
+      function openMainMenu() {
+        openSheet(
+          '<div class="sheet-title">Tab Options</div>' +
+          '<button class="menu-item" type="button" id="mSelect">' + checkSvg() + ' Select tabs</button>' +
+          '<button class="menu-item" type="button" id="mGroup">' + groupSvg() + ' New tab group</button>' +
+          '<div class="divider"></div>' +
+          '<button class="menu-item danger" type="button" id="mCloseAll">' + trashSvg() + ' Close all ' + (state.mode === 'incognito' ? 'Incognito ' : '') + 'tabs</button>',
+          function (s) {
+            s.querySelector('#mSelect').onclick = function () { closeSheet(); selectMode = true; selectedIds.clear(); render(); };
+            s.querySelector('#mGroup').onclick = function () { openGroupEditor(null, []); };
+            s.querySelector('#mCloseAll').onclick = confirmCloseAll;
+          }
+        );
+      }
+
+      function confirmCloseAll() {
+        const isInc = state.mode === 'incognito';
+        const count = state.tabs.filter(function (t) { return t.incognito === isInc; }).length;
+        if (!count) { closeSheet(); return; }
+        openSheet(
+          '<div class="sheet-title">Close all ' + (isInc ? 'Incognito ' : '') + 'tabs?</div>' +
+          '<p class="sheet-sub">This will close ' + count + ' tab' + (count > 1 ? 's' : '') + '.</p>' +
+          '<div class="sheet-buttons">' +
+            '<button class="btn-secondary" type="button" id="cNo">Cancel</button>' +
+            '<button class="btn-danger" type="button" id="cYes">Close all</button>' +
+          '</div>',
+          function (s) {
+            s.querySelector('#cNo').onclick = closeSheet;
+            s.querySelector('#cYes').onclick = function () {
+              state.tabs = state.tabs.filter(function (t) { return t.incognito !== isInc; });
+              state.groups = state.groups.filter(function (g) { return g.incognito !== isInc; });
+              saveState();
+              closeSheet();
+              showToast('All tabs closed');
+              render();
+            };
+          }
+        );
+      }
+
+      function openTabMenu(tabId) {
+        const tab = state.tabs.find(function (t) { return t.id === tabId; });
+        if (!tab) return;
+        const groups = state.groups.filter(function (g) { return g.incognito === tab.incognito; });
+        const groupItems = groups.map(function (g) {
+          return '<button class="menu-item" type="button" data-g="' + g.id + '"><span class="group-dot" style="background:' + g.color + '"></span>Move to "' + escapeHtml(g.name) + '"</button>';
+        }).join('');
+
+        openSheet(
+          '<div class="sheet-title">' + escapeHtml(tab.title) + '</div>' +
+          '<button class="menu-item" type="button" id="tmPin">' + pinSvg() + ' ' + (tab.pinned ? 'Unpin tab' : 'Pin tab') + '</button>' +
+          '<button class="menu-item" type="button" id="tmArch">' + archiveSvg() + ' Archive tab</button>' +
+          '<button class="menu-item" type="button" id="tmNewGrp">' + groupSvg() + ' Move to new group</button>' +
+          groupItems +
+          (tab.groupId ? '<button class="menu-item" type="button" id="tmUng">' + closeSvg() + ' Remove from group</button>' : '') +
+          '<div class="divider"></div>' +
+          '<button class="menu-item danger" type="button" id="tmDel">' + trashSvg() + ' Close tab</button>',
+          function (s) {
+            s.querySelector('#tmPin').onclick = function () {
+              tab.pinned = !tab.pinned;
+              if (tab.pinned) tab.groupId = null;
+              pruneEmptyGroups();
+              saveState();
+              closeSheet();
+              showToast(tab.pinned ? 'Pinned' : 'Unpinned');
+              render();
+            };
+            s.querySelector('#tmArch').onclick = function () { closeSheet(); archiveWithUndo(tab.id); };
+            s.querySelector('#tmNewGrp').onclick = function () { openGroupEditor(null, [tab.id]); };
+            s.querySelectorAll('[data-g]').forEach(function (b) {
+              b.onclick = function () {
+                tab.pinned = false;
+                tab.groupId = b.dataset.g;
+                pruneEmptyGroups();
+                saveState();
+                closeSheet();
+                showToast('Moved to group');
+                render();
+              };
+            });
+            const ug = s.querySelector('#tmUng');
+            if (ug) ug.onclick = function () {
+              tab.groupId = null;
+              pruneEmptyGroups();
+              saveState();
+              closeSheet();
+              render();
+            };
+            s.querySelector('#tmDel').onclick = function () { closeSheet(); deleteWithUndo(tab.id); };
+          }
+        );
+      }
+
+      function openGroupPickerForSelected() {
+        const ids = Array.from(selectedIds);
+        const groups = state.groups.filter(function (g) { return g.incognito === (state.mode === 'incognito'); });
+        if (groups.length === 0) {
+          openGroupEditor(null, ids);
+          return;
+        }
+        const items = groups.map(function (g) {
+          return '<button class="menu-item" type="button" data-gp="' + g.id + '"><span class="group-dot" style="background:' + g.color + '"></span>Add to "' + escapeHtml(g.name) + '"</button>';
+        }).join('');
+
+        openSheet(
+          '<div class="sheet-title">Group ' + ids.length + ' tab' + (ids.length > 1 ? 's' : '') + '</div>' +
+          '<button class="menu-item" type="button" id="gpNew">' + groupSvg() + ' Create new group</button>' +
+          '<div class="divider"></div>' +
+          items,
+          function (s) {
+            s.querySelector('#gpNew').onclick = function () { openGroupEditor(null, ids); };
+            s.querySelectorAll('[data-gp]').forEach(function (b) {
+              b.onclick = function () {
+                ids.forEach(function (id) {
+                  const t = state.tabs.find(function (x) { return x.id === id; });
+                  if (t) { t.pinned = false; t.groupId = b.dataset.gp; }
+                });
+                pruneEmptyGroups();
+                saveState();
+                closeSheet();
+                exitSelectMode();
+                showToast('Added to group');
+              };
+            });
+          }
+        );
+      }
+
+      function openGroupMenu(groupId) {
+        const g = state.groups.find(function (x) { return x.id === groupId; });
+        if (!g) return;
+        openSheet(
+          '<div class="sheet-title">' + escapeHtml(g.name) + '</div>' +
+          '<button class="menu-item" type="button" id="gmEdit">' + editSvg() + ' Rename & change color</button>' +
+          '<button class="menu-item" type="button" id="gmUng">' + closeSvg() + ' Ungroup all tabs</button>' +
+          '<div class="divider"></div>' +
+          '<button class="menu-item danger" type="button" id="gmClose">' + trashSvg() + ' Close group</button>',
+          function (s) {
+            s.querySelector('#gmEdit').onclick = function () { openGroupEditor(g, []); };
+            s.querySelector('#gmUng').onclick = function () {
+              state.tabs.forEach(function (t) { if (t.groupId === g.id) t.groupId = null; });
+              state.groups = state.groups.filter(function (x) { return x.id !== g.id; });
+              saveState();
+              closeSheet();
+              showToast('Ungrouped');
+              render();
+            };
+            s.querySelector('#gmClose').onclick = function () {
+              closeSheet();
+              deleteGroupWithUndo(g.id);
+            };
+          }
+        );
+      }
+
+      function openGroupEditor(existing, tabIds) {
+        let color = existing ? existing.color : GROUP_COLORS[1].hex;
+        const swatches = GROUP_COLORS.map(function (c) {
+          return '<button type="button" class="color-swatch ' + (c.hex === color ? 'selected' : '') + '" data-hex="' + c.hex + '" style="background:' + c.hex + '" aria-label="' + c.name + '"></button>';
+        }).join('');
+
+        openSheet(
+          '<div class="sheet-title">' + (existing ? 'Edit Group' : 'New Tab Group') + '</div>' +
+          '<input id="geName" class="input-field" type="text" placeholder="Group name" value="' + escapeHtml(existing ? existing.name : '') + '" maxlength="26" />' +
+          '<div class="color-row">' + swatches + '</div>' +
+          '<div class="sheet-buttons">' +
+            '<button class="btn-secondary" type="button" id="geNo">Cancel</button>' +
+            '<button class="btn-primary" type="button" id="geOk">' + (existing ? 'Save' : 'Create') + '</button>' +
+          '</div>',
+          function (s) {
+            const inp = s.querySelector('#geName');
+            setTimeout(function () { inp.focus(); }, 50);
+            s.querySelectorAll('.color-swatch').forEach(function (b) {
+              b.onclick = function () {
+                color = b.dataset.hex;
+                s.querySelectorAll('.color-swatch').forEach(function (x) { x.classList.remove('selected'); });
+                b.classList.add('selected');
+              };
+            });
+            s.querySelector('#geNo').onclick = closeSheet;
+            s.querySelector('#geOk').onclick = function () {
+              const name = inp.value.trim() || 'Untitled Group';
+              if (existing) {
+                existing.name = name;
+                existing.color = color;
+                showToast('Group updated');
+              } else {
+                const g = { id: uid('g'), name: name, color: color, incognito: state.mode === 'incognito', collapsed: false };
+                state.groups.push(g);
+                tabIds.forEach(function (id) {
+                  const t = state.tabs.find(function (x) { return x.id === id; });
+                  if (t) { t.pinned = false; t.groupId = g.id; }
+                });
+                pruneEmptyGroups();
+                if (selectMode) exitSelectMode();
+                showToast('Created "' + name + '"');
+              }
+              saveState();
+              closeSheet();
+              render();
+            };
+          }
+        );
+      }
+
+      function archiveTabs(ids) {
+        const list = state.tabs.filter(function (t) { return ids.includes(t.id); });
+        if (!list.length) return;
+        const copies = list.map(function (t) { return Object.assign({}, t, { pinned: false, groupId: null }); });
+        state.archived = copies.concat(state.archived);
+        state.tabs = state.tabs.filter(function (t) { return !ids.includes(t.id); });
+        pruneEmptyGroups();
+        saveState();
+        showToast('Archived ' + list.length);
+        render();
+      }
+
+      function openArchiveDrawer() {
+        const total = state.archived.length + state.archivedGroups.length;
+        const folderRows = state.archivedGroups.length === 0
+          ? '<p class="sheet-sub" style="padding:6px 4px;">No archived folders.</p>'
+          : state.archivedGroups.map(function (g) {
+              return '<div class="archive-row">' +
+                '<span class="group-dot" style="background:' + g.color + ';width:11px;height:11px;"></span>' +
+                '<div class="tab-text">' +
+                  '<div class="tab-title">' + escapeHtml(g.name) + '</div>' +
+                  '<div class="tab-domain">' + g.tabs.length + ' tab' + (g.tabs.length === 1 ? '' : 's') + '</div>' +
+                '</div>' +
+                '<button class="pill-action" type="button" data-res-grp="' + g.id + '">Restore</button>' +
+                '<button class="tab-mini-btn" type="button" data-del-grp="' + g.id + '" aria-label="Delete folder permanently">' + trashSvg() + '</button>' +
+              '</div>';
+            }).join('');
+
+        const tabRows = state.archived.length === 0
+          ? '<p class="sheet-sub" style="padding:6px 4px;">No archived tabs.</p>'
+          : state.archived.map(function (t) {
+              return '<div class="archive-row">' +
+                '<span class="favicon">' + escapeHtml(t.letter || 'B') + '</span>' +
+                '<div class="tab-text">' +
+                  '<div class="tab-title">' + escapeHtml(t.title) + '</div>' +
+                  '<div class="tab-domain">' + escapeHtml(t.url) + '</div>' +
+                '</div>' +
+                '<button class="pill-action" type="button" data-res="' + t.id + '">Restore</button>' +
+                '<button class="tab-mini-btn" type="button" data-del="' + t.id + '" aria-label="Delete permanently">' + trashSvg() + '</button>' +
+              '</div>';
+            }).join('');
+
+        openSheet(
+          '<div class="sheet-title">Archive (' + total + ')</div>' +
+          '<span class="section-label" style="padding:4px 4px 0;">Folders (' + state.archivedGroups.length + ')</span>' +
+          folderRows +
+          '<div class="divider"></div>' +
+          '<span class="section-label" style="padding:2px 4px 0;">Tabs (' + state.archived.length + ')</span>' +
+          tabRows +
+          '<div class="sheet-buttons">' +
+            (total > 0 ? '<button class="btn-danger" type="button" id="arClearAll">Clear All</button>' : '') +
+            '<button class="btn-secondary" type="button" id="arClose">Close</button>' +
+          '</div>',
+          function (s) {
+            s.querySelector('#arClose').onclick = closeSheet;
+            const clearAllBtn = s.querySelector('#arClearAll');
+            if (clearAllBtn) {
+              clearAllBtn.onclick = function () {
+                state.archived = [];
+                state.archivedGroups = [];
+                saveState();
+                showToast('Archive cleared');
+                openArchiveDrawer();
+                render();
+              };
+            }
+            s.querySelectorAll('[data-res-grp]').forEach(function (b) {
+              b.onclick = function () {
+                const entry = state.archivedGroups.find(function (x) { return x.id === b.dataset.resGrp; });
+                if (entry) {
+                  state.archivedGroups = state.archivedGroups.filter(function (x) { return x.id !== entry.id; });
+                  state.groups.push({
+                    id: entry.id,
+                    name: entry.name,
+                    color: entry.color,
+                    incognito: Boolean(entry.incognito),
+                    collapsed: false
+                  });
+                  entry.tabs.forEach(function (t) {
+                    state.tabs.push(Object.assign({}, t, { groupId: entry.id, pinned: false }));
+                  });
+                  saveState();
+                  showToast('Restored folder "' + entry.name + '"');
+                  openArchiveDrawer();
+                  render();
+                }
+              };
+            });
+            s.querySelectorAll('[data-del-grp]').forEach(function (b) {
+              b.onclick = function () {
+                state.archivedGroups = state.archivedGroups.filter(function (x) { return x.id !== b.dataset.delGrp; });
+                saveState();
+                openArchiveDrawer();
+                render();
+              };
+            });
+            s.querySelectorAll('[data-res]').forEach(function (b) {
+              b.onclick = function () {
+                const t = state.archived.find(function (x) { return x.id === b.dataset.res; });
+                if (t) {
+                  state.archived = state.archived.filter(function (x) { return x.id !== t.id; });
+                  state.tabs.push(t);
+                  saveState();
+                  showToast('Restored');
+                  openArchiveDrawer();
+                  render();
+                }
+              };
+            });
+            s.querySelectorAll('[data-del]').forEach(function (b) {
+              b.onclick = function () {
+                state.archived = state.archived.filter(function (x) { return x.id !== b.dataset.del; });
+                saveState();
+                openArchiveDrawer();
+                render();
+              };
+            });
+          }
+        );
+      }
+
+      /* ===================================================================
+         Wire All Top & Bottom Controls
+         =================================================================== */
+      document.querySelectorAll('.seg-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.mode = b.dataset.mode;
+          exitSelectMode();
+          saveState();
+          render();
+        });
+      });
+
+      selectToggleBtn.addEventListener('click', function () {
+        if (selectMode) exitSelectMode();
+        else { selectMode = true; selectedIds.clear(); render(); }
+      });
+
+      viewToggle.addEventListener('click', function () {
+        state.view = state.view === 'grid' ? 'list' : 'grid';
+        saveState();
+        render();
+      });
+
+      themeToggle.addEventListener('click', function () {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        render();
+      });
+
+      archiveBtn.addEventListener('click', openArchiveDrawer);
+      menuBtn.addEventListener('click', openMainMenu);
+
+      dockIncognito.addEventListener('click', function () {
+        state.mode = state.mode === 'incognito' ? 'normal' : 'incognito';
+        exitSelectMode();
+        saveState();
+        render();
+      });
+
+      dockNewTab.addEventListener('click', function () {
+        const isInc = state.mode === 'incognito';
+        const t = {
+          id: uid('t'),
+          title: isInc ? 'Private Tab' : 'New Tab',
+          url: isInc ? 'breeze://incognito' : 'breeze://home',
+          letter: isInc ? 'P' : 'B',
+          incognito: isInc,
+          pinned: false,
+          groupId: null
+        };
+        state.tabs.push(t);
+        state.activeTabId = t.id;
+        saveState();
+        showToast(isInc ? 'New Incognito tab' : 'New tab');
+        render();
+      });
+
+      dockClose.addEventListener('click', function () {
+        showToast('Returned to browser');
+      });
+
+      selAllBtn.addEventListener('click', function () {
+        const modeTabs = getCurrentModeTabs();
+        const allSelected = modeTabs.length > 0 && modeTabs.every(function (t) { return selectedIds.has(t.id); });
+        if (allSelected) modeTabs.forEach(function (t) { selectedIds.delete(t.id); });
+        else modeTabs.forEach(function (t) { selectedIds.add(t.id); });
+        render();
+      });
+
+      selCancelBtn.addEventListener('click', exitSelectMode);
+
+      selPinBtn.addEventListener('click', function () {
+        const ids = Array.from(selectedIds);
+        if (!ids.length) return;
+        const selectedTabsList = state.tabs.filter(function (t) { return ids.includes(t.id); });
+        const shouldUnpin = selectedTabsList.length > 0 && selectedTabsList.every(function (t) { return t.pinned; });
+        selectedTabsList.forEach(function (t) {
+          t.pinned = !shouldUnpin;
+          if (t.pinned) t.groupId = null;
+        });
+        pruneEmptyGroups();
+        saveState();
+        exitSelectMode();
+        showToast(shouldUnpin ? 'Unpinned ' + selectedTabsList.length : 'Pinned ' + selectedTabsList.length);
+      });
+
+      selGroupBtn.addEventListener('click', openGroupPickerForSelected);
+
+      selArchiveBtn.addEventListener('click', function () {
+        archiveTabs(Array.from(selectedIds));
+        exitSelectMode();
+      });
+
+      selDeleteBtn.addEventListener('click', function () {
+        const n = selectedIds.size;
+        state.tabs = state.tabs.filter(function (t) { return !selectedIds.has(t.id); });
+        pruneEmptyGroups();
+        saveState();
+        exitSelectMode();
+        showToast('Deleted ' + n);
+      });
+
+      // Initial render
+      render();
+    })();
+  </script>
+</body>
+</html>

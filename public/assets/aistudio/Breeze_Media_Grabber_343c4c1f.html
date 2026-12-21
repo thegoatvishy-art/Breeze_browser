@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breeze Media Grabber</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: #0B0B0D;
+      color: #F2F2F7;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2A2A32; border-radius: 999px; }
+
+    /* Material 3 pill toggle matching Data Saver screenshot */
+    .m3-switch {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      background: #3A3A44;
+      border: 1px solid #4B4B57;
+      transition: background .2s ease, border-color .2s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .m3-switch::after {
+      content: '';
+      position: absolute;
+      top: 4px; left: 4px;
+      width: 20px; height: 20px;
+      border-radius: 999px;
+      background: #B8B8C4;
+      transition: transform .2s cubic-bezier(.34,1.56,.64,1), background .2s ease, width .15s ease;
+    }
+    .m3-switch.on {
+      background: #9EA4E8;
+      border-color: #9EA4E8;
+    }
+    .m3-switch.on::after {
+      transform: translateX(20px);
+      background: #1C1F3A;
+    }
+
+    /* Slide transitions */
+    .sheet-enter { animation: slideUp .22s ease-out; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn .18s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .spin { animation: spin .8s linear infinite; }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-2 sm:p-4">
+
+  <!-- Simulated Browser Backdrop -->
+  <div class="fixed inset-0 flex flex-col items-center justify-start p-6 opacity-25 pointer-events-none select-none">
+    <div class="w-full max-w-md h-10 rounded-full bg-[#1C1C21] mb-6"></div>
+    <div class="w-full max-w-md h-44 rounded-2xl bg-[#1C1C21] mb-4"></div>
+    <div class="w-full max-w-md h-6 rounded bg-[#1C1C21] mb-2"></div>
+    <div class="w-3/4 max-w-md h-6 rounded bg-[#1C1C21]"></div>
+  </div>
+
+  <!-- Grabber Popup Window -->
+  <div id="grabber-popup" class="relative z-10 w-full max-w-[430px] h-[90vh] max-h-[820px] bg-[#121214] border border-[#2A2A32] rounded-[28px] shadow-2xl overflow-hidden flex flex-col sheet-enter">
+
+    <!-- MAIN GRABBER VIEW -->
+    <div id="view-main" class="flex flex-col h-full">
+
+      <!-- Header -->
+      <div class="px-4 pt-3 pb-2 flex items-center justify-between border-b border-[#1E1E24]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-[#282A3D] flex items-center justify-center text-[#9EA4E8]">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-[15px] font-semibold text-white leading-tight">Media Grabber</h1>
+            <p id="scan-status" class="text-[11px] text-[#9A9AA6] leading-tight">Scanning active page...</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <!-- Grabber Settings Gear -->
+          <button onclick="openSettings()" title="Grabber Settings" class="w-9 h-9 rounded-full bg-[#1C1C21] hover:bg-[#282A3D] border border-[#2A2A32] flex items-center justify-center text-[#C5C7E8] transition">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+          <!-- Close -->
+          <button onclick="showToast('Popup minimized')" title="Close" class="w-9 h-9 rounded-full bg-[#1C1C21] hover:bg-[#2A2A32] border border-[#2A2A32] flex items-center justify-center text-[#9A9AA6] hover:text-white transition">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top Search / URL Bar -->
+      <div class="px-3.5 pt-3 pb-2">
+        <div class="flex items-center gap-1.5 bg-[#1C1C21] border border-[#2A2A32] focus-within:border-[#9EA4E8] rounded-full p-1.5 transition">
+          <!-- Copy Link Icon -->
+          <button onclick="copyUrl()" title="Copy link" class="w-9 h-9 rounded-full bg-[#282A3D] hover:bg-[#33364F] text-[#9EA4E8] flex items-center justify-center shrink-0 transition">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+          </button>
+          <!-- URL Input -->
+          <input id="url-input" type="text" value="https://example.com/watch/nature-4k-documentary" placeholder="Enter URL or search media..." class="flex-1 min-w-0 bg-transparent text-[13px] text-[#F2F2F7] placeholder-[#6E6E78] outline-none px-1.5" onkeydown="if(event.key==='Enter') runScan()" />
+          <!-- Search / Scan Icon -->
+          <button onclick="runScan()" title="Scan page" class="w-9 h-9 rounded-full bg-[#9EA4E8] hover:bg-[#B2B7F2] text-[#1C1F3A] flex items-center justify-center shrink-0 transition">
+            <svg id="scan-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Chips (All, Video, Audio, Image, Files) -->
+      <div class="px-3.5 pb-2 flex items-center gap-2 overflow-x-auto no-scrollbar" id="category-chips"></div>
+
+      <!-- Sort Bar + Count -->
+      <div class="px-4 pb-2.5 flex items-center justify-between border-b border-[#1E1E24]">
+        <span id="item-count" class="text-[11px] font-medium uppercase tracking-wider text-[#8D91BC]">0 Items Found</span>
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] text-[#7D7D8A] mr-0.5">Sort:</span>
+          <button id="sort-quality" onclick="setSort('quality')" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition">Quality</button>
+          <button id="sort-size" onclick="setSort('size')" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition">File Size</button>
+        </div>
+      </div>
+
+      <!-- Grabbed Files List -->
+      <div id="media-list" class="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5"></div>
+    </div>
+
+    <!-- GRABBER SETTINGS VIEW (New Page Style inside Popup) -->
+    <div id="view-settings" class="hidden flex-col h-full bg-[#121214] sheet-enter">
+      <!-- Header -->
+      <div class="px-3 py-3 flex items-center gap-2 border-b border-[#1E1E24]">
+        <button onclick="closeSettings()" class="w-9 h-9 rounded-full hover:bg-[#1C1C21] flex items-center justify-center text-[#F2F2F7] transition">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"/>
+            <polyline points="12 19 5 12 12 5"/>
+          </svg>
+        </button>
+        <h2 class="text-[17px] font-semibold text-white">Grabber Settings</h2>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-5">
+        <!-- Section: SCAN FILTERS -->
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-widest text-[#8D91BC] px-1 mb-2.5">Scan Filters</p>
+          <div class="bg-[#1C1C21] rounded-[20px] overflow-hidden border border-[#25252C] divide-y divide-[#2A2A32]">
+
+            <!-- Disable Images -->
+            <div class="p-4 flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-[#282A3D] flex items-center justify-center text-[#EC4899] shrink-0">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <circle cx="8.5" cy="8.5" r="1.5"/>
+                  <polyline points="21 15 16 10 5 21"/>
+                </svg>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-[14px] font-medium text-white">Disable Images</p>
+                <p class="text-[12px] text-[#9A9AA6] leading-snug mt-0.5">Grabber will not scan or show image files</p>
+              </div>
+              <button id="toggle-image" onclick="toggleSetting('disableImage')" class="m3-switch" aria-label="Disable Images"></button>
+            </div>
+
+            <!-- Disable Files -->
+            <div class="p-4 flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-[#282A3D] flex items-center justify-center text-[#F59E0B] shrink-0">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-[14px] font-medium text-white">Disable Files</p>
+                <p class="text-[12px] text-[#9A9AA6] leading-snug mt-0.5">Grabber will not scan or show archives, APKs, or documents</p>
+              </div>
+              <button id="toggle-files" onclick="toggleSetting('disableFiles')" class="m3-switch" aria-label="Disable Files"></button>
+            </div>
+
+            <!-- Disable Audio -->
+            <div class="p-4 flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-[#282A3D] flex items-center justify-center text-[#A855F7] shrink-0">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13"/>
+                  <circle cx="6" cy="18" r="3"/>
+                  <circle cx="18" cy="16" r="3"/>
+                </svg>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-[14px] font-medium text-white">Disable Audio</p>
+                <p class="text-[12px] text-[#9A9AA6] leading-snug mt-0.5">Grabber will not scan or show audio streams and tracks</p>
+              </div>
+              <button id="toggle-audio" onclick="toggleSetting('disableAudio')" class="m3-switch" aria-label="Disable Audio"></button>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="bg-[#1C1C21] border border-[#25252C] rounded-[20px] p-3.5 flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg bg-[#282A3D] flex items-center justify-center text-[#9EA4E8] shrink-0 mt-0.5">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+          </div>
+          <p class="text-[12px] text-[#9A9AA6] leading-relaxed">
+            Disabled categories are completely hidden from the Grabber tabs and skipped during page scanning to keep detection super fast.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Dots Compact Anchored Popup Menu -->
+    <div id="action-backdrop" onclick="closeActionSheet()" class="hidden absolute inset-0 bg-black/25 z-30 fade-in"></div>
+    <div id="action-sheet" class="hidden absolute z-40 w-[212px] bg-[#1C1C21] border border-[#2E2E38] rounded-2xl p-1.5 shadow-2xl fade-in">
+      <div class="px-2.5 py-1.5 mb-1 border-b border-[#2A2A32]">
+        <p id="sheet-title" class="text-[12px] font-semibold text-white truncate">file.mp4</p>
+        <p id="sheet-meta" class="text-[10.5px] text-[#9A9AA6] truncate">1080p • 142 MB</p>
+      </div>
+
+      <div class="space-y-0.5">
+        <button onclick="openPlayChoice()" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[#282A3D] text-left transition">
+          <span class="w-6 h-6 rounded-lg bg-[#282A3D] text-[#38BDF8] flex items-center justify-center shrink-0">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </span>
+          <span class="text-[12.5px] font-medium text-white">Play</span>
+        </button>
+
+        <!-- Inline Play Sub-choice -->
+        <div id="play-subchoice" class="hidden px-1 pb-1 grid grid-cols-2 gap-1">
+          <button onclick="triggerAction('play-builtin')" class="py-1.5 px-2 rounded-lg bg-[#9EA4E8] text-[#1C1F3A] text-[10.5px] font-semibold hover:bg-[#B2B7F2] transition">Built-in</button>
+          <button onclick="triggerAction('play-local')" class="py-1.5 px-2 rounded-lg bg-[#282A3D] text-white text-[10.5px] font-medium border border-[#3A3D58] hover:bg-[#33364F] transition">Local</button>
+        </div>
+
+        <button onclick="triggerAction('download')" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[#282A3D] text-left transition">
+          <span class="w-6 h-6 rounded-lg bg-[#282A3D] text-[#9EA4E8] flex items-center justify-center shrink-0">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </span>
+          <span class="text-[12.5px] font-medium text-white">Download</span>
+        </button>
+
+        <button onclick="triggerAction('copy-link')" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[#282A3D] text-left transition">
+          <span class="w-6 h-6 rounded-lg bg-[#282A3D] text-[#F59E0B] flex items-center justify-center shrink-0">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+          </span>
+          <span class="text-[12.5px] font-medium text-white">Copy link</span>
+        </button>
+
+        <button onclick="triggerAction('share')" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[#282A3D] text-left transition">
+          <span class="w-6 h-6 rounded-lg bg-[#282A3D] text-[#10B981] flex items-center justify-center shrink-0">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </span>
+          <span class="text-[12.5px] font-medium text-white">Share</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#282A3D] border border-[#3E4160] text-[12px] font-medium text-white shadow-xl whitespace-nowrap fade-in"></div>
+  </div>
+
+  <script>
+    // Settings state (matches Grabber Settings toggles)
+    const settings = {
+      disableImage: false,
+      disableFiles: false,
+      disableAudio: false
+    };
+
+    let activeCategory = 'all';
+    let sortBy = 'quality'; // 'quality' | 'size'
+    let selectedItem = null;
+
+    // Mock grabbed media dataset
+    const grabbedItems = [
+      { id: 1, name: 'Nature_4K_Documentary.mp4', category: 'video', ext: 'MP4', quality: '2160p', qualityScore: 2160, sizeMB: 642.5, hasAudio: true },
+      { id: 2, name: 'Nature_1080p_Stream.mp4', category: 'video', ext: 'MP4', quality: '1080p', qualityScore: 1080, sizeMB: 214.0, hasAudio: true },
+      { id: 3, name: 'Nature_1080p_VideoOnly.mp4', category: 'video', ext: 'MP4', quality: '1080p', qualityScore: 1080, sizeMB: 178.4, hasAudio: false },
+      { id: 4, name: 'Nature_720p_Preview.webm', category: 'video', ext: 'WEBM', quality: '720p', qualityScore: 720, sizeMB: 84.2, hasAudio: true },
+      { id: 5, name: 'Soundtrack_Original_FLAC.flac', category: 'audio', ext: 'FLAC', quality: '960kbps', qualityScore: 960, sizeMB: 48.6, hasAudio: true },
+      { id: 6, name: 'Podcast_Episode_12.mp3', category: 'audio', ext: 'MP3', quality: '320kbps', qualityScore: 320, sizeMB: 18.2, hasAudio: true },
+      { id: 7, name: 'Hero_Thumbnail_UHD.jpg', category: 'image', ext: 'JPG', quality: '4096px', qualityScore: 400, sizeMB: 6.4, hasAudio: false },
+      { id: 8, name: 'Poster_Art_Cover.webp', category: 'image', ext: 'WEBP', quality: '1920px', qualityScore: 200, sizeMB: 1.8, hasAudio: false },
+      { id: 9, name: 'Subtitles_Pack_Multi.zip', category: 'files', ext: 'ZIP', quality: 'Archive', qualityScore: 10, sizeMB: 12.1, hasAudio: false },
+      { id: 10, name: 'Production_Notes_Guide.pdf', category: 'files', ext: 'PDF', quality: 'Doc', qualityScore: 5, sizeMB: 4.5, hasAudio: false }
+    ];
+
+    const categoryMeta = {
+      video: { label: 'VID', color: '#38BDF8', bg: 'rgba(56,189,248,0.14)', icon: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>' },
+      audio: { label: 'AUD', color: '#A855F7', bg: 'rgba(168,85,247,0.14)', icon: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' },
+      image: { label: 'IMG', color: '#EC4899', bg: 'rgba(236,72,153,0.14)', icon: '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>' },
+      files: { label: 'FILE', color: '#F59E0B', bg: 'rgba(245,158,11,0.14)', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>' }
+    };
+
+    function isCategoryAllowed(cat) {
+      if (cat === 'image' && settings.disableImage) return false;
+      if (cat === 'files' && settings.disableFiles) return false;
+      if (cat === 'audio' && settings.disableAudio) return false;
+      return true;
+    }
+
+    function formatSize(mb) {
+      return mb >= 1000 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(1) + ' MB';
+    }
+
+    function renderChips() {
+      const container = document.getElementById('category-chips');
+      const tabs = [
+        { id: 'all', label: 'All' },
+        { id: 'video', label: 'Video' },
+        ...(settings.disableAudio ? [] : [{ id: 'audio', label: 'Audio' }]),
+        ...(settings.disableImage ? [] : [{ id: 'image', label: 'Image' }]),
+        ...(settings.disableFiles ? [] : [{ id: 'files', label: 'Files' }])
+      ];
+
+      if (!tabs.some(t => t.id === activeCategory)) {
+        activeCategory = 'all';
+      }
+
+      container.innerHTML = tabs.map(t => {
+        const active = activeCategory === t.id;
+        return `<button onclick="setCategory('${t.id}')" class="px-3.5 py-1.5 rounded-full text-[12px] font-medium shrink-0 border transition ${
+          active
+            ? 'bg-[#9EA4E8] text-[#1C1F3A] border-[#9EA4E8]'
+            : 'bg-[#1C1C21] text-[#C8C8D4] border-[#2A2A32] hover:bg-[#25252C]'
+        }">${t.label}</button>`;
+      }).join('');
+    }
+
+    function renderSortButtons() {
+      const qBtn = document.getElementById('sort-quality');
+      const sBtn = document.getElementById('sort-size');
+      const activeCls = 'bg-[#282A3D] text-[#9EA4E8] border-[#454A75]';
+      const idleCls = 'bg-[#1C1C21] text-[#9A9AA6] border-[#2A2A32]';
+      qBtn.className = `px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${sortBy === 'quality' ? activeCls : idleCls}`;
+      sBtn.className = `px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${sortBy === 'size' ? activeCls : idleCls}`;
+    }
+
+    function renderList() {
+      let items = grabbedItems.filter(item => isCategoryAllowed(item.category));
+      if (activeCategory !== 'all') {
+        items = items.filter(item => item.category === activeCategory);
+      }
+      if (sortBy === 'quality') {
+        items.sort((a, b) => b.qualityScore - a.qualityScore || b.sizeMB - a.sizeMB);
+      } else {
+        items.sort((a, b) => b.sizeMB - a.sizeMB);
+      }
+
+      document.getElementById('item-count').textContent = `${items.length} Item${items.length === 1 ? '' : 's'} Found`;
+      document.getElementById('scan-status').textContent = `Ready • ${items.length} media detected`;
+
+      const list = document.getElementById('media-list');
+      if (items.length === 0) {
+        list.innerHTML = `<div class="py-12 text-center text-[#9A9AA6] text-[13px]">No media found for current filters.</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(item => {
+        const meta = categoryMeta[item.category];
+        const audioBadge = item.category === 'video'
+          ? (item.hasAudio
+              ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 text-[10px] font-medium">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                  Audio
+                </span>`
+              : `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-400 text-[10px] font-medium">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+                  No Audio
+                </span>`)
+          : '';
+
+        return `
+          <div class="bg-[#1C1C21] border border-[#25252C] hover:border-[#343442] rounded-[18px] p-3 flex items-center gap-3 transition">
+            <!-- Colorful File Type Icon -->
+            <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background:${meta.bg}; color:${meta.color};">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${meta.icon}</svg>
+            </div>
+
+            <!-- File Details -->
+            <div class="flex-1 min-w-0">
+              <p class="text-[13px] font-medium text-[#F2F2F7] truncate">${item.name}</p>
+              <div class="flex items-center flex-wrap gap-1.5 mt-1">
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold" style="background:${meta.bg}; color:${meta.color};">${item.ext}</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-[#282A3D] text-[#C5C7E8] text-[10px] font-medium">${item.quality}</span>
+                <span class="text-[11px] text-[#9A9AA6]">${formatSize(item.sizeMB)}</span>
+                ${audioBadge}
+              </div>
+            </div>
+
+            <!-- 3 Dots Menu Button -->
+            <button onclick="openActionSheet(${item.id}, this)" class="w-8 h-8 rounded-full hover:bg-[#282A3D] flex items-center justify-center text-[#9A9AA6] hover:text-white shrink-0 transition" aria-label="More options">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>
+              </svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      renderChips();
+      renderList();
+    }
+
+    function setSort(mode) {
+      sortBy = mode;
+      renderSortButtons();
+      renderList();
+    }
+
+    function copyUrl() {
+      const input = document.getElementById('url-input');
+      input.select();
+      document.execCommand('copy');
+      showToast('Link copied to clipboard');
+    }
+
+    function runScan() {
+      const icon = document.getElementById('scan-icon');
+      const status = document.getElementById('scan-status');
+      icon.classList.add('spin');
+      status.textContent = 'Scanning page for media...';
+      setTimeout(() => {
+        icon.classList.remove('spin');
+        renderList();
+        showToast('Page scan complete');
+      }, 650);
+    }
+
+    function openActionSheet(id, btnEl) {
+      selectedItem = grabbedItems.find(i => i.id === id);
+      if (!selectedItem) return;
+
+      document.getElementById('sheet-title').textContent = selectedItem.name;
+      document.getElementById('sheet-meta').textContent = `${selectedItem.ext} • ${selectedItem.quality} • ${formatSize(selectedItem.sizeMB)}`;
+      document.getElementById('play-subchoice').classList.add('hidden');
+
+      const sheet = document.getElementById('action-sheet');
+      const popup = document.getElementById('grabber-popup');
+      document.getElementById('action-backdrop').classList.remove('hidden');
+      sheet.classList.remove('hidden');
+
+      if (btnEl && popup) {
+        const popupRect = popup.getBoundingClientRect();
+        const btnRect = btnEl.getBoundingClientRect();
+        const menuW = 212;
+        const menuH = sheet.offsetHeight || 220;
+
+        let top = btnRect.bottom - popupRect.top + 4;
+        if (top + menuH > popupRect.height - 12) {
+          top = Math.max(12, btnRect.top - popupRect.top - menuH - 4);
+        }
+        let left = btnRect.right - popupRect.left - menuW;
+        left = Math.max(10, Math.min(popupRect.width - menuW - 10, left));
+
+        sheet.style.top = `${top}px`;
+        sheet.style.left = `${left}px`;
+      }
+    }
+
+    function closeActionSheet() {
+      document.getElementById('action-backdrop').classList.add('hidden');
+      document.getElementById('action-sheet').classList.add('hidden');
+    }
+
+    function openPlayChoice() {
+      document.getElementById('play-subchoice').classList.toggle('hidden');
+    }
+
+    function triggerAction(action) {
+      if (!selectedItem) return;
+      const name = selectedItem.name;
+      const url = `${document.getElementById('url-input').value.trim().replace(/\/+$/, '')}/${encodeURIComponent(name)}`;
+      closeActionSheet();
+      if (action === 'play-builtin') showToast(`Opening "${name}" in Built-in Player`);
+      else if (action === 'play-local') showToast(`Opening "${name}" in Local Player`);
+      else if (action === 'download') showToast(`Added "${name}" to Downloads`);
+      else if (action === 'copy-link') {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Link copied to clipboard');
+      }
+      else if (action === 'share') showToast(`Share sheet opened for "${name}"`);
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2000);
+    }
+
+    // Initialize
+    renderChips();
+    renderSortButtons();
+    renderList();
+  </script>
+</body>
+</html>

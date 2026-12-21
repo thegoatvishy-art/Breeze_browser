@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Breeze Element Picker</title>
+  <style>
+    /* =====================================================================
+       Theme Tokens: True AMOLED Black (#000000) & Pure White (#FFFFFF)
+       ===================================================================== */
+    :root {
+      --bg: #000000;
+      --surface: #0e0e11;
+      --surface-2: #16161b;
+      --surface-hover: #1f1f26;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --fg: #f4f4f5;
+      --muted: #8e8e98;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.18);
+      --toolbar-bg: rgba(0, 0, 0, 0.86);
+      --pill-bg: rgba(16, 16, 20, 0.92);
+      --pill-shadow: 0 16px 42px rgba(0, 0, 0, 0.78);
+      --promo-bg: linear-gradient(90deg, #1d4ed8 0%, #0284c7 100%);
+      --ad-bg: #141418;
+      --toast-bg: #f4f4f5;
+      --toast-fg: #09090b;
+    }
+
+    [data-theme="light"] {
+      --bg: #ffffff;
+      --surface: #f4f4f5;
+      --surface-2: #ffffff;
+      --surface-hover: #eceef1;
+      --border: rgba(9, 9, 11, 0.10);
+      --border-strong: rgba(9, 9, 11, 0.18);
+      --fg: #09090b;
+      --muted: #71717a;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.14);
+      --toolbar-bg: rgba(255, 255, 255, 0.88);
+      --pill-bg: rgba(255, 255, 255, 0.94);
+      --pill-shadow: 0 14px 36px rgba(9, 9, 11, 0.16);
+      --promo-bg: linear-gradient(90deg, #2563eb 0%, #0ea5e9 100%);
+      --ad-bg: #f8f9fa;
+      --toast-bg: #18181b;
+      --toast-fg: #ffffff;
+    }
+
+    /* =====================================================================
+       Base Reset & Fluid Layout
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-bottom: 164px;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+       Sticky Top Breeze Toolbar
+       ===================================================================== */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--toolbar-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    }
+
+    .toolbar-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toolbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .toolbar-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .blocked-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 600;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .picker-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--fg);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .picker-toggle-btn.active {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .picker-toggle-btn svg { width: 13px; height: 13px; }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover { background: var(--surface); color: var(--fg); }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn:disabled { opacity: 0.32; pointer-events: none; }
+    .icon-btn svg { width: 16px; height: 16px; }
+
+    [data-theme="dark"] .icon-moon { display: none; }
+    [data-theme="light"] .icon-sun { display: none; }
+
+    /* =====================================================================
+       Demo Webpage Content (Realistic Mobile News Article)
+       ===================================================================== */
+    .page-container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .picker-hint {
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--danger-soft);
+      border: 1px dashed rgba(239, 68, 68, 0.42);
+      color: var(--danger);
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* Sticky Demo Site Header */
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .site-logo {
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .site-nav {
+      display: flex;
+      gap: 12px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Promo Banner */
+    .promo-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--promo-bg);
+      color: #ffffff;
+    }
+
+    .promo-text strong { display: block; font-size: 0.86rem; font-weight: 700; }
+    .promo-text span { font-size: 0.74rem; opacity: 0.92; }
+
+    .promo-cta {
+      flex-shrink: 0;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: none;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Main Article Card */
+    .article-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .category-tag {
+      align-self: flex-start;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .article-title {
+      font-size: 1.4rem;
+      font-weight: 750;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+    }
+
+    .author-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .author-meta { display: flex; flex-direction: column; font-size: 0.76rem; }
+    .author-meta strong { font-weight: 600; color: var(--fg); }
+    .author-meta span { color: var(--muted); font-size: 0.7rem; }
+
+    .hero-image {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 45%, #0ea5e9 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.84rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      border: 1px solid var(--border);
+    }
+
+    .article-body {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.94rem;
+      line-height: 1.65;
+      color: var(--fg);
+      opacity: 0.92;
+    }
+
+    /* Inline Sponsored Ad */
+    .sponsored-ad {
+      background: var(--ad-bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ad-label {
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    .sponsored-ad h4 { font-size: 0.92rem; font-weight: 650; }
+    .sponsored-ad p { font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+
+    .ad-btn {
+      align-self: flex-start;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--fg);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Related Stories Grid */
+    .related-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-heading {
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding-left: 2px;
+    }
+
+    .related-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .related-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .related-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 9px;
+      background: var(--surface-hover);
+      border: 1px solid var(--border);
+    }
+
+    .related-card h5 { font-size: 0.82rem; font-weight: 600; line-height: 1.3; }
+    .related-card span { font-size: 0.68rem; color: var(--muted); }
+
+    /* Newsletter Signup Box */
+    .newsletter-box {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .newsletter-box h3 { font-size: 1rem; font-weight: 700; }
+    .newsletter-box p { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+
+    .newsletter-form { display: flex; gap: 8px; margin-top: 2px; }
+    .newsletter-form input {
+      flex: 1;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .newsletter-form button {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #000000;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 18px 4px 10px;
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    /* =====================================================================
+       Red Boundary Overlay Box
+       ===================================================================== */
+    #pickerOverlay {
+      position: fixed;
+      pointer-events: none;
+      border: 2px solid var(--danger);
+      background: var(--danger-soft);
+      border-radius: 8px;
+      z-index: 60;
+      display: none;
+      transition: top 0.14s ease-out, left 0.14s ease-out, width 0.14s ease-out, height 0.14s ease-out;
+    }
+
+    #pickerTag {
+      position: absolute;
+      top: -24px;
+      left: -2px;
+      background: var(--danger);
+      color: #ffffff;
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px 6px 6px 0;
+      white-space: nowrap;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+    }
+
+    /* =====================================================================
+       Floating Frosted-Glass Bottom Pill Bar
+       ===================================================================== */
+    #pickerPill {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 430px);
+      background: var(--pill-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      border-radius: 26px;
+      padding: 10px 12px 12px;
+      z-index: 70;
+      box-shadow: var(--pill-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pill-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .pill-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--fg);
+      padding: 8px 4px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+    }
+
+    .pill-btn svg { width: 17px; height: 17px; }
+    .pill-btn:hover { background: var(--surface-hover); }
+    .pill-btn:active { transform: scale(0.93); }
+    .pill-btn:disabled { opacity: 0.34; pointer-events: none; }
+
+    .pill-btn.preview-active {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .pill-btn.add-btn {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .pill-btn.add-btn:hover { background: #dc2626; }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 6px 0;
+    }
+
+    .slider-label {
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    #scrollSlider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      outline: none;
+    }
+
+    #scrollSlider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--accent);
+      border: 2.5px solid var(--bg);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    /* =====================================================================
+       Bottom Undo Toast Pill
+       ===================================================================== */
+    .toast {
+      position: fixed;
+      bottom: max(126px, calc(env(safe-area-inset-bottom) + 114px));
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: var(--toast-bg);
+      color: var(--toast-fg);
+      padding: 8px 14px 8px 16px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+      z-index: 80;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-undo {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Top Breeze Toolbar -->
+  <header class="toolbar">
+    <div class="toolbar-inner">
+      <div class="toolbar-brand">
+        <span class="toolbar-title">Breeze Element Picker</span>
+        <span id="blockedBadge" class="blocked-badge">0 removed</span>
+      </div>
+
+      <div class="toolbar-actions">
+        <button id="pickerToggleBtn" class="picker-toggle-btn active" type="button" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <span id="pickerToggleLabel">Picker On</span>
+        </button>
+
+        <button id="resetBtn" class="icon-btn" type="button" title="Restore all removed elements" aria-label="Reset" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="Toggle AMOLED Black / Pure White" aria-label="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Realistic Demo Webpage -->
+  <main id="demoPage" class="page-container">
+    <div id="pickerHint" class="picker-hint">
+      Tap any element below · Expand keeps growing all the way to the full page
+    </div>
+
+    <!-- Demo Site Header -->
+    <div class="site-header">
+      <span class="site-logo">TechDaily</span>
+      <nav class="site-nav" aria-label="Demo site navigation">
+        <span>News</span>
+        <span>Reviews</span>
+        <span>Guides</span>
+      </nav>
+    </div>
+
+    <!-- Promotional Top Banner -->
+    <div class="promo-banner">
+      <div class="promo-text">
+        <strong>Subscribe for ₹99/month</strong>
+        <span>Unlock ad-free reading &amp; offline digests</span>
+      </div>
+      <button class="promo-cta" type="button">Upgrade</button>
+    </div>
+
+    <!-- Main Article Card -->
+    <article class="article-card">
+      <span class="category-tag">Technology</span>
+      <h1 class="article-title">Why Minimal Mobile Browsers Are Winning Back Power Users in 2026</h1>
+
+      <div class="author-row">
+        <div class="avatar">AV</div>
+        <div class="author-meta">
+          <strong>Aarav Verma</strong>
+          <span>Dec 21, 2026 · 4 min read</span>
+        </div>
+      </div>
+
+      <div class="hero-image">Featured Article Preview · 16:9</div>
+
+      <div class="article-body">
+        <p>Modern mobile websites are heavier than ever—packed with sticky subscription banners, auto-playing video widgets, and inline promotional cards that interrupt reading flow every few inches.</p>
+        <p>With continuous element expansion, tapping a single paragraph or ad lets you expand outward to nearby siblings first, then upward through parent containers all the way to the entire page.</p>
+
+        <!-- Inline Sponsored Ad Box -->
+        <aside class="sponsored-ad">
+          <span class="ad-label">Sponsored Ad</span>
+          <h4>Try CloudVault Pro — 2TB Encrypted Backup</h4>
+          <p>Keep your photos and browser tabs synced across Android and desktop with zero-knowledge privacy.</p>
+          <button class="ad-btn" type="button">Learn More</button>
+        </aside>
+
+        <p>Unlike rigid reader modes that strip away useful tables and formatting, visual element pickers preserve the original site design while letting you erase only the clutter you dislike.</p>
+        <p>Tap any item, use <strong>Expand</strong> to grow the red boundary box across nearby elements and containers, then <strong>Shrink</strong> to step cleanly back to any previous state.</p>
+      </div>
+    </article>
+
+    <!-- Related Stories Grid -->
+    <section class="related-section">
+      <h2 class="section-heading">Related Stories</h2>
+      <div class="related-grid">
+        <div class="related-card">
+          <div class="related-thumb"></div>
+          <h5>True AMOLED Black Themes Save Real Battery</h5>
+          <span>3 min read</span>
+        </div>
+        <div class="related-card">
+          <div class="related-thumb"></div>
+          <h5>Designing One-Handed Tab Managers for Android</h5>
+          <span>5 min read</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Newsletter Signup Box -->
+    <section class="newsletter-box">
+      <h3>Get the Daily Tech Brief</h3>
+      <p>Join 42,000+ readers getting one concise email every morning.</p>
+      <div class="newsletter-form">
+        <input type="email" placeholder="you@example.com" aria-label="Email address" />
+        <button type="button">Join</button>
+      </div>
+    </section>
+
+    <!-- Site Footer -->
+    <footer class="site-footer">
+      © 2026 Breeze Demo News · Tap any element above to test removal
+    </footer>
+  </main>
+
+  <!-- Crisp Red Boundary Overlay -->
+  <div id="pickerOverlay">
+    <div id="pickerTag"></div>
+  </div>
+
+  <!-- Floating Frosted-Glass Bottom Pill Bar -->
+  <div id="pickerPill" role="dialog" aria-label="Element Picker Controls">
+    <div class="pill-actions">
+      <button id="btnExpand" class="pill-btn" type="button" title="Expand selection" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        <span>Expand</span>
+      </button>
+
+      <button id="btnShrink" class="pill-btn" type="button" title="Shrink selection" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 14 10 14 10 20"></polyline>
+          <polyline points="20 10 14 10 14 4"></polyline>
+          <line x1="14" y1="10" x2="21" y2="3"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        <span>Shrink</span>
+      </button>
+
+      <button id="btnPreview" class="pill-btn" type="button" title="Preview without selected elements" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <span>Preview</span>
+      </button>
+
+      <button id="btnCancel" class="pill-btn" type="button" title="Cancel picker mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        <span>Cancel</span>
+      </button>
+
+      <button id="btnAdd" class="pill-btn add-btn" type="button" title="Confirm and remove" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span>Add</span>
+      </button>
+    </div>
+
+    <div class="slider-row">
+      <span class="slider-label">Scroll</span>
+      <input id="scrollSlider" type="range" min="0" max="100" value="0" aria-label="Scroll page vertically" />
+    </div>
+  </div>
+
+  <!-- Undo Toast Pill -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" class="toast-undo hidden" type="button">Undo</button>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_THEME = 'breeze_picker_theme_v2';
+
+      const htmlEl = document.documentElement;
+      const pickerHint = document.getElementById('pickerHint');
+      const pickerToggleBtn = document.getElementById('pickerToggleBtn');
+      const pickerToggleLabel = document.getElementById('pickerToggleLabel');
+      const blockedBadge = document.getElementById('blockedBadge');
+      const resetBtn = document.getElementById('resetBtn');
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+
+      const overlay = document.getElementById('pickerOverlay');
+      const pickerTag = document.getElementById('pickerTag');
+      const pickerPill = document.getElementById('pickerPill');
+
+      const btnExpand = document.getElementById('btnExpand');
+      const btnShrink = document.getElementById('btnShrink');
+      const btnPreview = document.getElementById('btnPreview');
+      const btnCancel = document.getElementById('btnCancel');
+      const btnAdd = document.getElementById('btnAdd');
+      const scrollSlider = document.getElementById('scrollSlider');
+
+      const toastEl = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+      const toastUndo = document.getElementById('toastUndo');
+
+      // Picker State
+      let pickerActive = true;
+      let selectionRange = [];     // Currently selected DOM element(s)
+      let expandHistory = [];      // Stack of previous selectionRange arrays for Shrink
+      let isPreviewing = false;
+      let previewSaved = [];       // Saved { el, display } during Preview mode
+      let removedBatches = [];     // Stack of removed batches for Reset & Undo
+      let totalRemovedCount = 0;
+      let toastTimer = null;
+      let undoCallback = null;
+
+      /* =====================================================================
+         Theme Management (AMOLED Black / Pure White)
+         ===================================================================== */
+      function applyTheme(theme) {
+        const valid = theme === 'light' ? 'light' : 'dark';
+        htmlEl.setAttribute('data-theme', valid);
+        try { localStorage.setItem(STORAGE_THEME, valid); } catch (e) {}
+      }
+
+      try {
+        applyTheme(localStorage.getItem(STORAGE_THEME) || 'dark');
+      } catch (e) {
+        applyTheme('dark');
+      }
+
+      themeToggleBtn.addEventListener('click', () => {
+        applyTheme(htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+
+      /* =====================================================================
+         Toast Notification with Undo
+         ===================================================================== */
+      function showToast(msg, onUndo) {
+        toastText.textContent = msg;
+        undoCallback = typeof onUndo === 'function' ? onUndo : null;
+        toastUndo.classList.toggle('hidden', !undoCallback);
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+          undoCallback = null;
+        }, onUndo ? 4200 : 1800);
+      }
+
+      toastUndo.addEventListener('click', () => {
+        if (undoCallback) {
+          const fn = undoCallback;
+          undoCallback = null;
+          toastEl.classList.remove('show');
+          fn();
+        }
+      });
+
+      /* =====================================================================
+         Helpers: Picker UI Guard, Selector Builder & Combined Bounding Box
+         ===================================================================== */
+      function isPickerUI(el) {
+        return !el ||
+          el.closest('.toolbar') ||
+          el.closest('#pickerPill') ||
+          el.closest('#pickerOverlay') ||
+          el.closest('#toast');
+      }
+
+      function getSelectableSiblings(el) {
+        if (!el || !el.parentElement) return [el];
+        return Array.from(el.parentElement.children).filter(
+          (child) => !isPickerUI(child) && child.tagName !== 'SCRIPT' && child.tagName !== 'STYLE'
+        );
+      }
+
+      function buildSelector(el) {
+        if (!el || !el.tagName) return 'element';
+        if (el === document.body) return 'body (entire page)';
+        if (el.id) return '#' + el.id;
+        const classes = Array.from(el.classList || []).slice(0, 2).join('.');
+        return el.tagName.toLowerCase() + (classes ? '.' + classes : '');
+      }
+
+      function updateRemovedUI() {
+        blockedBadge.textContent = totalRemovedCount + ' removed';
+        resetBtn.disabled = removedBatches.length === 0;
+      }
+
+      function updateOverlay() {
+        if (!pickerActive || selectionRange.length === 0 || isPreviewing) {
+          overlay.style.display = 'none';
+          return;
+        }
+
+        let minTop = Infinity;
+        let minLeft = Infinity;
+        let maxBottom = -Infinity;
+        let maxRight = -Infinity;
+
+        selectionRange.forEach((el) => {
+          if (!el || !document.body.contains(el)) return;
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 && r.height === 0) return;
+          minTop = Math.min(minTop, r.top);
+          minLeft = Math.min(minLeft, r.left);
+          maxBottom = Math.max(maxBottom, r.bottom);
+          maxRight = Math.max(maxRight, r.right);
+        });
+
+        if (minTop === Infinity) {
+          overlay.style.display = 'none';
+          return;
+        }
+
+        // Keep overlay visibly framed inside the viewport when document.body is selected
+        const top = Math.max(0, minTop);
+        const left = Math.max(0, minLeft);
+        const width = Math.min(window.innerWidth - left, maxRight - left);
+        const height = Math.min(window.innerHeight - top, maxBottom - top);
+
+        overlay.style.display = 'block';
+        overlay.style.top = top + 'px';
+        overlay.style.left = left + 'px';
+        overlay.style.width = Math.max(0, width) + 'px';
+        overlay.style.height = Math.max(0, height) + 'px';
+
+        // Adjust tag position if box touches the top edge of screen
+        pickerTag.style.top = top < 26 ? '4px' : '-24px';
+
+        const count = selectionRange.length;
+        const dims = Math.round(maxRight - minLeft) + '×' + Math.round(maxBottom - minTop);
+        pickerTag.textContent = count === 1
+          ? buildSelector(selectionRange[0]) + ' (' + dims + ')'
+          : count + ' elements selected (' + dims + ')';
+      }
+
+      function updateButtons() {
+        const hasEl = selectionRange.length > 0;
+        const reachedFullPage = hasEl && selectionRange.length === 1 && selectionRange[0] === document.body;
+        btnExpand.disabled = !hasEl || reachedFullPage;
+        btnShrink.disabled = !hasEl || expandHistory.length === 0;
+        btnPreview.disabled = !hasEl;
+        btnAdd.disabled = !hasEl;
+        btnPreview.classList.toggle('preview-active', isPreviewing);
+      }
+
+      function resetPreview() {
+        if (isPreviewing) {
+          previewSaved.forEach((item) => {
+            item.el.style.display = item.display;
+          });
+          previewSaved = [];
+          isPreviewing = false;
+        }
+      }
+
+      function setPickerActive(active) {
+        pickerActive = active;
+        pickerToggleBtn.classList.toggle('active', active);
+        pickerToggleBtn.setAttribute('aria-pressed', String(active));
+        pickerToggleLabel.textContent = active ? 'Picker On' : 'Start Picker';
+        pickerPill.classList.toggle('hidden', !active);
+        pickerHint.classList.toggle('hidden', !active);
+        if (!active) {
+          resetPreview();
+          selectionRange = [];
+          expandHistory = [];
+        }
+        updateOverlay();
+        updateButtons();
+        syncSliderFromScroll();
+      }
+
+      /* =====================================================================
+         Tap-to-Select Handler
+         ===================================================================== */
+      document.addEventListener('click', (e) => {
+        if (!pickerActive || isPickerUI(e.target)) return;
+        if (e.target === document.body || e.target === htmlEl) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        resetPreview();
+        selectionRange = [e.target];
+        expandHistory = [];
+        updateOverlay();
+        updateButtons();
+      }, true);
+
+      /* =====================================================================
+         Toolbar & Floating Pill Controls
+         ===================================================================== */
+      pickerToggleBtn.addEventListener('click', () => {
+        setPickerActive(!pickerActive);
+      });
+
+      // Continuous Expand: nearest next sibling -> previous sibling -> parent container -> all the way to document.body
+      btnExpand.addEventListener('click', () => {
+        if (selectionRange.length === 0) return;
+        resetPreview();
+
+        expandHistory.push(selectionRange.slice());
+
+        const first = selectionRange[0];
+        const last = selectionRange[selectionRange.length - 1];
+        const parent = first.parentElement;
+
+        if (!parent) return;
+
+        const siblings = getSelectableSiblings(first);
+        const firstIdx = siblings.indexOf(first);
+        const lastIdx = siblings.indexOf(last);
+
+        if (lastIdx >= 0 && lastIdx < siblings.length - 1) {
+          // Expand downward to nearest next sibling
+          selectionRange.push(siblings[lastIdx + 1]);
+        } else if (firstIdx > 0) {
+          // Expand upward to nearest previous sibling
+          selectionRange.unshift(siblings[firstIdx - 1]);
+        } else if (parent !== document.documentElement) {
+          // All siblings selected -> step up to parent container (keeps going up to document.body)
+          selectionRange = [parent];
+        }
+
+        updateOverlay();
+        updateButtons();
+      });
+
+      // Smart Shrink: step cleanly back down expandHistory
+      btnShrink.addEventListener('click', () => {
+        if (expandHistory.length === 0) return;
+        resetPreview();
+        selectionRange = expandHistory.pop();
+        updateOverlay();
+        updateButtons();
+      });
+
+      // Preview: temporarily hide all selected elements
+      btnPreview.addEventListener('click', () => {
+        if (selectionRange.length === 0) return;
+        if (!isPreviewing) {
+          previewSaved = selectionRange.map((el) => {
+            const saved = { el, display: el.style.display };
+            el.style.display = 'none';
+            return saved;
+          });
+          isPreviewing = true;
+        } else {
+          resetPreview();
+        }
+        updateOverlay();
+        updateButtons();
+      });
+
+      btnCancel.addEventListener('click', () => {
+        setPickerActive(false);
+        showToast('Picker closed');
+      });
+
+      // Add (Confirm & Remove): remove all selected elements with Undo support
+      btnAdd.addEventListener('click', () => {
+        if (selectionRange.length === 0) return;
+        resetPreview();
+
+        const targets = selectionRange.slice();
+        const batch = targets
+          .filter((el) => el !== document.body && el !== htmlEl && el.parentNode)
+          .map((el) => ({
+            el,
+            parent: el.parentNode,
+            nextSibling: el.nextSibling,
+            selector: buildSelector(el)
+          }));
+
+        if (batch.length === 0) {
+          showToast('Use Reset to restore full page');
+          return;
+        }
+
+        batch.forEach((rec) => rec.el.remove());
+        removedBatches.push(batch);
+        totalRemovedCount += batch.length;
+
+        selectionRange = [];
+        expandHistory = [];
+        updateOverlay();
+        updateButtons();
+        updateRemovedUI();
+
+        const label = batch.length === 1
+          ? 'Removed ' + batch[0].selector
+          : 'Removed ' + batch.length + ' elements';
+
+        showToast(label, () => {
+          const idx = removedBatches.indexOf(batch);
+          if (idx >= 0) {
+            removedBatches.splice(idx, 1);
+            totalRemovedCount = Math.max(0, totalRemovedCount - batch.length);
+            for (let i = batch.length - 1; i >= 0; i--) {
+              const r = batch[i];
+              if (r.parent) r.parent.insertBefore(r.el, r.nextSibling);
+            }
+            updateRemovedUI();
+            updateOverlay();
+          }
+        });
+      });
+
+      // Reset all removed elements
+      resetBtn.addEventListener('click', () => {
+        while (removedBatches.length > 0) {
+          const batch = removedBatches.pop();
+          for (let i = batch.length - 1; i >= 0; i--) {
+            const r = batch[i];
+            if (r.parent) r.parent.insertBefore(r.el, r.nextSibling);
+          }
+        }
+        totalRemovedCount = 0;
+        resetPreview();
+        selectionRange = [];
+        expandHistory = [];
+        updateRemovedUI();
+        updateOverlay();
+        updateButtons();
+        showToast('All elements restored');
+      });
+
+      /* =====================================================================
+         Horizontal Scroll Slider Sync
+         ===================================================================== */
+      function getMaxScroll() {
+        return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      }
+
+      function syncSliderFromScroll() {
+        const max = getMaxScroll();
+        scrollSlider.value = max > 0 ? Math.round((window.scrollY / max) * 100) : 0;
+      }
+
+      scrollSlider.addEventListener('input', () => {
+        const max = getMaxScroll();
+        window.scrollTo({ top: (Number(scrollSlider.value) / 100) * max, behavior: 'auto' });
+        updateOverlay();
+      });
+
+      window.addEventListener('scroll', () => {
+        syncSliderFromScroll();
+        updateOverlay();
+      }, { passive: true });
+
+      window.addEventListener('resize', updateOverlay);
+
+      // Start picker active immediately for live preview
+      setPickerActive(true);
+      updateRemovedUI();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Rust build artifacts
+target/
+**/target/
+
+# Android / Gradle build artifacts
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Breeze</title>
+  <style>
+    /* =====================================================================
+       Theme Variables (AMOLED Black default + Pure White light mode)
+       ===================================================================== */
+    :root {
+      --bg: #000000;
+      --fg: #f8fafc;
+      --muted: rgba(248, 250, 252, 0.56);
+      --input-bg: rgba(255, 255, 255, 0.06);
+      --input-border: rgba(255, 255, 255, 0.14);
+      --input-border-focus: rgba(56, 189, 248, 0.55);
+      --hover-bg: rgba(255, 255, 255, 0.08);
+      --toast-bg: #18181b;
+      --toast-fg: #f8fafc;
+      --toast-border: rgba(255, 255, 255, 0.14);
+      --shortcut-color: rgba(248, 250, 252, 0.62);
+      --shortcut-hover: #f8fafc;
+      --shortcut-hover-bg: rgba(255, 255, 255, 0.08);
+      --accent-incognito: #c084fc;
+    }
+
+    [data-theme="light"] {
+      --bg: #ffffff;
+      --fg: #18181b;
+      --muted: rgba(24, 24, 27, 0.54);
+      --input-bg: rgba(0, 0, 0, 0.04);
+      --input-border: rgba(0, 0, 0, 0.12);
+      --input-border-focus: rgba(2, 132, 199, 0.45);
+      --hover-bg: rgba(0, 0, 0, 0.06);
+      --toast-bg: #18181b;
+      --toast-fg: #ffffff;
+      --toast-border: rgba(0, 0, 0, 0.08);
+      --shortcut-color: rgba(24, 24, 27, 0.62);
+      --shortcut-hover: #09090b;
+      --shortcut-hover-bg: rgba(0, 0, 0, 0.06);
+      --accent-incognito: #7c3aed;
+    }
+
+    /* Subtle accent shift when Incognito visual state is active */
+    body.incognito-active {
+      --input-border-focus: rgba(192, 132, 252, 0.6);
+      --shortcut-hover-bg: rgba(168, 85, 247, 0.14);
+    }
+
+    /* =====================================================================
+       Raw Transparent-Background App Icon + Professional Wordmark
+       ===================================================================== */
+    .brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 26px;
+      user-select: none;
+    }
+
+    .brand svg {
+      width: 78px;
+      height: 78px;
+      display: block;
+      transition: transform 0.25s ease, filter 0.25s ease;
+    }
+
+    .wordmark {
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding-left: 0.22em;
+      background: linear-gradient(90deg, #fde68a 0%, #f59e0b 45%, #06b6d4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      transition: background 0.3s ease;
+    }
+
+    [data-theme="light"] .wordmark {
+      background: linear-gradient(90deg, #d97706 0%, #f59e0b 45%, #0284c7 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    body.incognito-active .wordmark {
+      background: linear-gradient(90deg, #f472b6 0%, #a855f7 48%, #22d3ee 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* Normal vs Incognito SVG gradient stops (rich multi-stop combos) */
+    .stop-n1 { stop-color: #fde68a; }
+    .stop-n2 { stop-color: #f59e0b; }
+    .stop-n3 { stop-color: #06b6d4; }
+    .stop-n4 { stop-color: #0ea5e9; }
+    .stop-n5 { stop-color: #67e8f9; }
+    .stop-n6 { stop-color: #fde68a; }
+
+    body.incognito-active .stop-n1 { stop-color: #f472b6; }
+    body.incognito-active .stop-n2 { stop-color: #a855f7; }
+    body.incognito-active .stop-n3 { stop-color: #06b6d4; }
+    body.incognito-active .stop-n4 { stop-color: #6366f1; }
+    body.incognito-active .stop-n5 { stop-color: #22d3ee; }
+    body.incognito-active .stop-n6 { stop-color: #f472b6; }
+
+    body.incognito-active .brand svg {
+      filter: drop-shadow(0 4px 14px rgba(168, 85, 247, 0.38));
+    }
+
+    /* =====================================================================
+       Base Reset & Full-Viewport Responsive Stage
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      padding: 24px 18px;
+      position: relative;
+    }
+
+    /* =====================================================================
+       Top Bar: Incognito Badge (when active) & Theme Toggle
+       ===================================================================== */
+    .top-bar {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
+      right: max(16px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .incognito-badge {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 9999px;
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      color: var(--accent-incognito);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    body.incognito-active .incognito-badge {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .incognito-badge svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .theme-btn {
+      pointer-events: auto;
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    }
+
+    .theme-btn:hover {
+      background: var(--hover-bg);
+      color: var(--fg);
+    }
+
+    .theme-btn:active {
+      transform: scale(0.92);
+    }
+
+    .theme-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    [data-theme="dark"] .icon-moon { display: none; }
+    [data-theme="light"] .icon-sun { display: none; }
+
+    /* =====================================================================
+       Centered Main Content Stack (Via Browser Style)
+       ===================================================================== */
+    .stage {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translateY(-6vh);
+    }
+
+    /* =====================================================================
+       Raw Transparent-Background App Icon (No Box, No Wordmark, No Glow)
+       ===================================================================== */
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 34px;
+      user-select: none;
+    }
+
+    .brand svg {
+      width: 84px;
+      height: 84px;
+      display: block;
+    }
+
+    /* =====================================================================
+       Clean Flat Pill Search Bar
+       ===================================================================== */
+    .search-form {
+      width: 100%;
+      margin-bottom: 26px;
+    }
+
+    .search-pill {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: 48px;
+      padding: 0 6px;
+      border-radius: 9999px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .search-pill:focus-within {
+      border-color: var(--input-border-focus);
+    }
+
+    .engine-btn {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+
+    .engine-btn:hover {
+      background: var(--hover-bg);
+    }
+
+    .engine-btn:active {
+      transform: scale(0.92);
+    }
+
+    .engine-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .search-input {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--fg);
+      font-size: 0.94rem;
+      padding: 0 8px;
+    }
+
+    .search-input::placeholder {
+      color: var(--muted);
+    }
+
+    .bar-btn {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    }
+
+    .bar-btn:hover {
+      background: var(--hover-bg);
+      color: var(--fg);
+    }
+
+    .bar-btn:active {
+      transform: scale(0.92);
+    }
+
+    .bar-btn svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .submit-btn {
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =====================================================================
+       Flat Minimal 5-Shortcut Row (No Card Boxes)
+       ===================================================================== */
+    .shortcuts {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 4px;
+      padding: 0 4px;
+    }
+
+    .shortcut {
+      flex: 1 1 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      color: var(--shortcut-color);
+      cursor: pointer;
+      padding: 8px 4px;
+      border-radius: 12px;
+      transition: color 0.18s ease, background 0.18s ease, transform 0.12s ease;
+    }
+
+    .shortcut:hover {
+      color: var(--shortcut-hover);
+      background: var(--shortcut-hover-bg);
+    }
+
+    .shortcut:active {
+      transform: scale(0.93);
+    }
+
+    .shortcut-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: inherit;
+    }
+
+    .shortcut-icon svg {
+      width: 21px;
+      height: 21px;
+    }
+
+    .shortcut-label {
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      color: inherit;
+    }
+
+    /* Active Incognito shortcut styling */
+    body.incognito-active .shortcut {
+      color: var(--muted);
+    }
+
+    body.incognito-active .shortcut:hover {
+      color: var(--fg);
+      background: var(--shortcut-hover-bg);
+    }
+
+    body.incognito-active .shortcut[data-action="incognito"] {
+      color: var(--accent-incognito);
+      background: var(--shortcut-hover-bg);
+    }
+
+    @media (min-width: 640px) {
+      .brand svg {
+        width: 86px;
+        height: 86px;
+      }
+      .wordmark {
+        font-size: 1.6rem;
+      }
+      .search-pill {
+        height: 50px;
+      }
+    }
+
+    /* =====================================================================
+       Subtle Bottom Toast Notification
+       ===================================================================== */
+    .toast {
+      position: fixed;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      padding: 8px 16px;
+      border-radius: 9999px;
+      background: var(--toast-bg);
+      color: var(--toast-fg);
+      border: 1px solid var(--toast-border);
+      font-size: 0.78rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 40;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Bar: Incognito Indicator & Minimal Theme Toggle -->
+  <div class="top-bar">
+    <div id="incognitoBadge" class="incognito-badge" aria-live="polite">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L4 7v6c0 5 3.4 9.5 8 11 4.6-1.5 8-6 8-11V7l-8-5z"></path>
+        <circle cx="12" cy="12" r="2.5"></circle>
+      </svg>
+      <span>Incognito</span>
+    </div>
+
+    <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle theme" title="Toggle theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+      </svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Centered Start Page Stage -->
+  <main class="stage">
+    <!-- App Icon + Professional Breeze Wordmark -->
+    <div class="brand" aria-label="Breeze">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+        <defs>
+          <linearGradient id="v2_05_g1" x1="16" y1="34" x2="104" y2="86" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" class="stop-n1"/>
+            <stop offset="45%" class="stop-n2"/>
+            <stop offset="100%" class="stop-n3"/>
+          </linearGradient>
+          <linearGradient id="v2_05_g2" x1="16" y1="86" x2="104" y2="34" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" class="stop-n4"/>
+            <stop offset="50%" class="stop-n5"/>
+            <stop offset="100%" class="stop-n6"/>
+          </linearGradient>
+          <filter id="v2_05_shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="4" stdDeviation="4.5" flood-color="#0EA5E9" flood-opacity="0.34"/>
+          </filter>
+        </defs>
+        <g filter="url(#v2_05_shadow)">
+          <path d="M36 40C23 40 14 49 14 60C14 71 23 80 36 80C50 80 57 62 60 60C63 58 70 40 84 40C97 40 106 49 106 60C106 71 97 80 84 80C72 80 65 70 61 63" stroke="url(#v2_05_g1)" stroke-width="12.5" stroke-linecap="round"/>
+          <path d="M16 68C20 76 28 80 36 80C50 80 57 62 60 60C63 58 70 40 84 40C92 40 99 44 103 51" stroke="url(#v2_05_g2)" stroke-width="12.5" stroke-linecap="round"/>
+          <path d="M21 67C25 73 30 76 37 76C49 76 55 62 60 57C65 50 72 44 84 44C90 44 95 46 99 51" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <h1 class="wordmark">Breeze</h1>
+    </div>
+
+    <!-- Clean Flat Pill Search Bar -->
+    <form id="searchForm" class="search-form" autocomplete="off">
+      <div class="search-pill">
+        <button id="engineBtn" class="engine-btn" type="button" aria-label="Switch search engine" title="Switch search engine"></button>
+        <input id="searchInput" class="search-input" type="text" placeholder="Search Google or type a URL" enterkeyhint="go" />
+        <button id="clearBtn" class="bar-btn hidden" type="button" aria-label="Clear search" title="Clear">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+        <button class="bar-btn submit-btn" type="submit" aria-label="Search or go" title="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    </form>
+
+    <!-- Exactly 5 Requested Shortcuts -->
+    <nav class="shortcuts" aria-label="Quick shortcuts">
+      <button class="shortcut" type="button" data-action="downloads" aria-label="Downloads">
+        <span class="shortcut-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </span>
+        <span class="shortcut-label">Downloads</span>
+      </button>
+
+      <button class="shortcut" type="button" data-action="history" aria-label="History">
+        <span class="shortcut-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+        </span>
+        <span class="shortcut-label">History</span>
+      </button>
+
+      <button class="shortcut" type="button" data-action="settings" aria-label="Settings">
+        <span class="shortcut-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"></path>
+          </svg>
+        </span>
+        <span class="shortcut-label">Settings</span>
+      </button>
+
+      <button class="shortcut" type="button" data-action="bookmarks" aria-label="Bookmarks">
+        <span class="shortcut-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </span>
+        <span class="shortcut-label">Bookmarks</span>
+      </button>
+
+      <button class="shortcut" type="button" data-action="incognito" aria-label="Incognito">
+        <span class="shortcut-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 11h18"></path>
+            <path d="M5 11l1.8-5.2A2 2 0 0 1 8.7 4.5h6.6a2 2 0 0 1 1.9 1.3L19 11"></path>
+            <circle cx="8.5" cy="16.5" r="2.5"></circle>
+            <circle cx="15.5" cy="16.5" r="2.5"></circle>
+            <path d="M11 16.5h2"></path>
+          </svg>
+        </span>
+        <span class="shortcut-label">Incognito</span>
+      </button>
+    </nav>
+  </main>
+
+  <!-- Subtle Bottom Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_THEME = 'breeze_theme';
+      const STORAGE_ENGINE = 'breeze_engine';
+
+      // Supported search engines with clean inline SVG marks
+      const ENGINES = [
+        {
+          id: 'google',
+          name: 'Google',
+          url: 'https://www.google.com/search?q=',
+          svg: `<svg viewBox="0 0 24 24" fill="none">
+                  <path d="M21.8 12.23c0-.68-.06-1.36-.17-2.02H12v3.83h5.5a4.7 4.7 0 0 1-2.04 3.08v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.45Z" fill="#4285F4"/>
+                  <path d="M12 22c2.75 0 5.06-.91 6.75-2.46l-3.3-2.56c-.91.61-2.08.97-3.45.97-2.65 0-4.9-1.79-5.7-4.2H2.89v2.64A10 10 0 0 0 12 22Z" fill="#34A853"/>
+                  <path d="M6.3 13.75a5.98 5.98 0 0 1 0-3.82V7.29H2.89a10 10 0 0 0 0 9.1l3.41-2.64Z" fill="#FBBC05"/>
+                  <path d="M12 5.73c1.5 0 2.84.51 3.9 1.52l2.92-2.92C17.05 2.69 14.74 1.68 12 1.68a10 10 0 0 0-9.11 5.61l3.41 2.64c.8-2.41 3.05-4.2 5.7-4.2Z" fill="#EA4335"/>
+                </svg>`
+        },
+        {
+          id: 'duckduckgo',
+          name: 'DuckDuckGo',
+          url: 'https://duckduckgo.com/?q=',
+          svg: `<svg viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="10" fill="#DE5833"/>
+                  <path d="M12 6.2c-2.6 0-4.2 1.7-4.2 4.1 0 1.4.5 2.4 1.2 3.1l-.4 4.1h6.8l-.4-4.1c.7-.7 1.2-1.7 1.2-3.1 0-2.4-1.6-4.1-4.2-4.1Z" fill="#FFF"/>
+                  <path d="M10.4 11.4c1.2-.2 2.9-.1 4.2.5.3.2.2.8-.2.9-1.1.3-2.6.4-3.8.1-.5-.1-.7-.6-.2-1.5Z" fill="#F6C83A"/>
+                  <circle cx="10.2" cy="9.6" r="0.7" fill="#1F2937"/>
+                  <circle cx="13.8" cy="9.6" r="0.7" fill="#1F2937"/>
+                </svg>`
+        },
+        {
+          id: 'brave',
+          name: 'Brave Search',
+          url: 'https://search.brave.com/search?q=',
+          svg: `<svg viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2 4.5 5v5.6c0 4.9 3.2 9.4 7.5 11.4 4.3-2 7.5-6.5 7.5-11.4V5L12 2Z" fill="#FB542B"/>
+                  <path d="M12 6.2 8.2 8l-.7 3.6 2 3.2 2.5 1.8 2.5-1.8 2-3.2L15.8 8 12 6.2Zm0 7.9-1.6-1.4.6-1.1h2l.6 1.1L12 14.1Z" fill="#FFF"/>
+                </svg>`
+        },
+        {
+          id: 'bing',
+          name: 'Bing',
+          url: 'https://www.bing.com/search?q=',
+          svg: `<svg viewBox="0 0 24 24" fill="none">
+                  <path d="M6 3.5v13.8l4.1 3.2 7.9-4.5v-4.2l-5.7-2-1.4 3.4 2.7 1.1-3.5 2V5.3L6 3.5Z" fill="#008373"/>
+                  <path d="M12.3 9.8 18 11.8v4.2l-7.9 4.5v-3.2l4.5-2.6-2.3-4.9Z" fill="#02B1B1"/>
+                </svg>`
+        }
+      ];
+
+      const htmlEl = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const engineBtn = document.getElementById('engineBtn');
+      const searchForm = document.getElementById('searchForm');
+      const searchInput = document.getElementById('searchInput');
+      const clearBtn = document.getElementById('clearBtn');
+      const toastEl = document.getElementById('toast');
+      const shortcutButtons = document.querySelectorAll('.shortcut');
+
+      let currentEngineIndex = 0;
+      let isIncognito = false;
+      let toastTimer = null;
+
+      // Display a crisp, transient bottom toast message
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 1700);
+      }
+
+      // Theme management (persists AMOLED Black or Pure White)
+      function applyTheme(theme) {
+        const valid = theme === 'light' ? 'light' : 'dark';
+        htmlEl.setAttribute('data-theme', valid);
+        try {
+          localStorage.setItem(STORAGE_THEME, valid);
+        } catch (e) {}
+      }
+
+      try {
+        applyTheme(localStorage.getItem(STORAGE_THEME) || 'dark');
+      } catch (e) {
+        applyTheme('dark');
+      }
+
+      themeToggle.addEventListener('click', () => {
+        const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+      });
+
+      // Search engine selection & cycling
+      function applyEngine(index, notify = false) {
+        currentEngineIndex = ((index % ENGINES.length) + ENGINES.length) % ENGINES.length;
+        const engine = ENGINES[currentEngineIndex];
+        engineBtn.innerHTML = engine.svg;
+        engineBtn.title = `Search engine: ${engine.name} (tap to switch)`;
+        searchInput.placeholder = `Search ${engine.name} or type a URL`;
+        try {
+          localStorage.setItem(STORAGE_ENGINE, engine.id);
+        } catch (e) {}
+        if (notify) {
+          showToast(engine.name);
+        }
+      }
+
+      try {
+        const savedId = localStorage.getItem(STORAGE_ENGINE);
+        const found = ENGINES.findIndex(item => item.id === savedId);
+        applyEngine(found >= 0 ? found : 0, false);
+      } catch (e) {
+        applyEngine(0, false);
+      }
+
+      engineBtn.addEventListener('click', () => {
+        applyEngine(currentEngineIndex + 1, true);
+        searchInput.focus();
+      });
+
+      // Clear button visibility
+      function syncClearBtn() {
+        clearBtn.classList.toggle('hidden', searchInput.value.length === 0);
+      }
+
+      searchInput.addEventListener('input', syncClearBtn);
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        syncClearBtn();
+        searchInput.focus();
+      });
+
+      // Smart URL detection vs search query
+      function resolveDestination(raw) {
+        const query = raw.trim();
+        if (!query) return null;
+        if (/^https?:\/\//i.test(query)) return query;
+        if (!/\s/.test(query) && (/^[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(query) || /^localhost(:\d+)?(\/|$)/i.test(query))) {
+          return 'https://' + query;
+        }
+        return ENGINES[currentEngineIndex].url + encodeURIComponent(query);
+      }
+
+      searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dest = resolveDestination(searchInput.value);
+        if (dest) {
+          window.location.href = dest;
+        } else {
+          searchInput.focus();
+        }
+      });
+
+      // Android WebView JavaScript Interface Bridge stubs
+      const bridge = {
+        downloads() {
+          if (window.Breeze && typeof window.Breeze.openDownloads === 'function') {
+            window.Breeze.openDownloads();
+          }
+          showToast('Opening Downloads...');
+        },
+        history() {
+          if (window.Breeze && typeof window.Breeze.openHistory === 'function') {
+            window.Breeze.openHistory();
+          }
+          showToast('Opening History...');
+        },
+        settings() {
+          if (window.Breeze && typeof window.Breeze.openSettings === 'function') {
+            window.Breeze.openSettings();
+          }
+          showToast('Opening Settings...');
+        },
+        bookmarks() {
+          if (window.Breeze && typeof window.Breeze.openBookmarks === 'function') {
+            window.Breeze.openBookmarks();
+          }
+          showToast('Opening Bookmarks...');
+        },
+        incognito() {
+          isIncognito = !isIncognito;
+          document.body.classList.toggle('incognito-active', isIncognito);
+          if (window.Breeze && typeof window.Breeze.toggleIncognito === 'function') {
+            window.Breeze.toggleIncognito(isIncognito);
+          }
+          showToast(isIncognito ? 'Incognito Mode enabled' : 'Incognito Mode disabled');
+        }
+      };
+
+      shortcutButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const action = btn.getAttribute('data-action');
+          if (action && typeof bridge[action] === 'function') {
+            bridge[action]();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

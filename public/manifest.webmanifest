@@ -1,0 +1,18 @@
+{
+  "id": "app.breeze.browser",
+  "name": "Breeze Browser",
+  "short_name": "Breeze",
+  "description": "Lightweight, privacy-focused Breeze Browser with AMOLED start page, two-state search toolbar, ad blocking, media grabber, and downloads manager.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
