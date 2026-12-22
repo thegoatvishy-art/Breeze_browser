@@ -1,17 +1,18 @@
 # Breeze Browser Android APK
 
-Latest download (`v0.2.1`, Debug, `versionCode 3`):
-- https://raw.githubusercontent.com/thegoatvishy-art/Breeze_browser/apk-release/Breeze-Browser-0.2.1-debug.apk
+Latest download (`v0.2.2`, Debug, `versionCode 4`):
+- https://raw.githubusercontent.com/thegoatvishy-art/Breeze_browser/apk-release/Breeze-Browser-0.2.2-debug.apk
 
-Changes in `v0.2.1`:
-- Real Android System WebView browsing & native search engine results (removes "Try Live Frame" / "Open on Google" and embedded-frame banners on Android)
-- Per-tab WebView instances with real back/forward/reload, progress bar, history, desktop UA, ad blocking, and Find in page
-- One-step Android back gesture handling (modals/sheets -> settings/screens -> WebView history -> Home -> double-back exit)
-- Seamless full-screen edge-to-edge system bars matching active theme/chrome colors with display cutout (`shortEdges`) and keyboard (`ime`) inset handling
+Changes in `v0.2.2`:
+- Fixed webpage dark/light theme sync (`AppCompatDelegate.setDefaultNightMode`, `setAlgorithmicDarkeningAllowed`, and `color-scheme`) so sites like Google follow Breeze Browser's theme
+- Fixed white status bar on dark Homepage by reading instant CSS variables instead of mid-transition computed colors
+- Fixed stale previous search items appearing on Back by resetting tab history and destroying the old native WebView on Home
+- Enabled persistent open tabs and active tab restoration by default (`RESTORE_TABS`, with one-time migration)
+- Added Breeze-styled long-press context menu for links and images (open in new/background tab, copy link/text, share, view/save/download/copy/share/search image, page info, block elements)
 
 Details:
 - Package ID: `app.breeze.browser`
-- Version: `0.2.1` (`versionCode 3`)
+- Version: `0.2.2` (`versionCode 4`)
 - SDK: `minSdk 24` / `targetSdk 35`
-- Size: `11830857` bytes
-- SHA-256: `ce0b99bec475b4a6bbbdd9a7c06de26b07c295dd2212145f803e12f98e718a14`
+- Size: `11835669` bytes
+- SHA-256: `16a2782e895f2ca052f23b7e412b4ba8b8130f9bc4b88b627ae33970b614e9c5`
